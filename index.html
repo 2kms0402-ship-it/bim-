@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>건설현장 추락위험 BIM 시각화 플랫폼 | 안전관리 시스템</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:           #07090d;
+    --surface:      #0d1117;
+    --surface2:     #111820;
+    --border:       #1c2535;
+    --border2:      #253040;
+    --accent:       #c8392b;
+    --accent-glow:  rgba(200,57,43,0.18);
+    --blue:         #2563a8;
+    --blue-light:   #3b82c4;
+    --gold:         #b8962e;
+    --gold-light:   #d4af45;
+    --text:         #cdd9e5;
+    --text-dim:     #4e6070;
+    --text-mid:     #7a90a0;
+    --danger-high:  #c8392b;
+    --danger-mid:   #c97d20;
+    --danger-low:   #2e8b57;
+    --header-h:     58px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ══════════════════════════════════════════════
+     HEADER
+  ══════════════════════════════════════════════ */
+  header {
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: stretch;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 50;
+  }
+  /* 좌측 파란 강조바 */
+  header::before {
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:3px;
+    background: linear-gradient(180deg, var(--blue-light), var(--blue));
+  }
+
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 28px 0 22px;
+    border-right: 1px solid var(--border);
+    min-width: 300px;
+  }
+  .brand-emblem {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--blue-light) 100%);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .brand-emblem::after {
+    content:'';
+    position:absolute;
+    width:18px; height:18px;
+    border: 2px solid rgba(255,255,255,0.7);
+    border-radius: 2px;
+    transform: rotate(45deg);
+  }
+  .brand-text-wrap { display:flex; flex-direction:column; gap:2px; }
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #e8f0f8;
+  }
+  .brand-sub {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    letter-spacing: 1.5px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .header-nav {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 2px;
+    flex: 1;
+  }
+  .nav-tag {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+  }
+  .nav-sep { color: var(--border2); margin: 0 4px; font-size: 12px; }
+
+  .header-stats {
+    display: flex;
+    align-items: stretch;
+    border-left: 1px solid var(--border);
+  }
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    border-right: 1px solid var(--border);
+    min-width: 72px;
+    position: relative;
+    gap: 2px;
+  }
+  .stat-cell::after {
+    content:'';
+    position:absolute; bottom:0; left:16px; right:16px; height:2px;
+    border-radius: 2px 2px 0 0;
+    opacity: 0.6;
+  }
+  .stat-cell.s-high::after  { background: var(--danger-high); }
+  .stat-cell.s-mid::after   { background: var(--danger-mid); }
+  .stat-cell.s-low::after   { background: var(--danger-low); }
+  .stat-cell.s-total::after { background: var(--blue-light); }
+
+  .stat-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .stat-cell.s-high  .stat-num { color: var(--danger-high); }
+  .stat-cell.s-mid   .stat-num { color: var(--danger-mid); }
+  .stat-cell.s-low   .stat-num { color: var(--danger-low); }
+  .stat-cell.s-total .stat-num { color: var(--blue-light); }
+  .stat-lbl {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .header-time {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 20px;
+    gap: 3px;
+  }
+  #live-time {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: #c0d0df;
+    letter-spacing: 1px;
+  }
+  #live-date {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  /* ══════════════════════════════════════════════
+     MAIN LAYOUT
+  ══════════════════════════════════════════════ */
+  .main { display:flex; flex:1; overflow:hidden; }
+
+  /* ══════════════════════════════════════════════
+     LEFT PANEL
+  ══════════════════════════════════════════════ */
+  .left-panel {
+    width: 270px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .left-panel > .panel-section { flex-shrink: 0; }
+
+  /* 위험요소 목록 섹션 - 남은 공간 전부 차지 + 내부 스크롤 */
+  .panel-section-list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .panel-section-list .panel-title { flex-shrink: 0; }
+  .panel-section-list .marker-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 2px;
+  }
+
+  .panel-section {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    color: var(--text-dim);
+    margin-bottom: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .panel-title::before {
+    content: '';
+    width: 2px; height: 10px;
+    background: var(--blue-light);
+    border-radius: 1px;
+    flex-shrink: 0;
+  }
+
+  /* Upload */
+  .upload-btn {
+    width: 100%;
+    padding: 11px 12px;
+    background: rgba(37,99,168,0.08);
+    border: 1px dashed rgba(59,130,196,0.35);
+    border-radius: 4px;
+    color: var(--text-mid);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .upload-btn:hover {
+    border-color: var(--blue-light);
+    color: var(--text);
+    background: rgba(37,99,168,0.15);
+  }
+  #file-input { display:none; }
+  #model-name {
+    margin-top: 8px;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1.5;
+  }
+
+  /* Add marker */
+  .add-marker-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all .2s;
+    background: rgba(200,57,43,0.1);
+    color: #e06050;
+    border: 1px solid rgba(200,57,43,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    letter-spacing: 0.3px;
+  }
+  .add-marker-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(200,57,43,0.4);
+  }
+  .add-marker-btn:hover { filter: brightness(1.12); }
+
+  /* Risk types */
+  .risk-types { display:flex; flex-direction:column; gap:4px; margin-top:9px; }
+  .risk-type-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all .15s;
+    background: transparent;
+    color: var(--text-mid);
+    font-size: 11.5px;
+    font-family: 'Noto Sans KR', sans-serif;
+    text-align: left;
+  }
+  .risk-type-btn:hover { background: rgba(255,255,255,0.03); color: var(--text); }
+  .risk-type-btn.selected {
+    background: rgba(255,255,255,0.04);
+    border-color: var(--border2);
+    color: var(--text);
+  }
+  .risk-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink:0; }
+
+  /* Marker list */
+  .marker-list { display:flex; flex-direction:column; gap:3px; }
+  .marker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background .12s;
+    font-size: 11px;
+    border: 1px solid transparent;
+    border-left: 2px solid transparent;
+  }
+  .marker-item:hover { background: rgba(255,255,255,0.03); }
+  .marker-item.focused {
+    background: rgba(255,255,255,0.05);
+    border-color: var(--border2);
+    border-left-color: var(--blue-light);
+  }
+  .marker-item-info { flex:1; min-width:0; }
+  .marker-item-name { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color: var(--text); }
+  .marker-item-type { font-size:10px; color:var(--text-dim); margin-top:1px; }
+  .marker-del {
+    background:none; border:none; color:var(--text-dim);
+    cursor:pointer; font-size:15px; padding:0 2px; line-height:1;
+    opacity:0; transition:opacity .12s;
+  }
+  .marker-item:hover .marker-del { opacity:1; }
+  .marker-del:hover { color: var(--accent); }
+
+  /* View buttons */
+  .view-btns { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .view-btn {
+    padding: 7px 8px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-dim);
+    font-size: 10.5px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all .15s;
+    text-align: center;
+    letter-spacing: 0.3px;
+  }
+  .view-btn:hover { border-color: var(--border2); color: var(--text); background: rgba(255,255,255,0.05); }
+  .view-btn.full { grid-column: 1 / -1; }
+
+  /* Legend */
+  .legend { display:flex; flex-direction:column; gap:0; }
+  .legend-item { display:flex; align-items:flex-start; gap:8px; font-size:11px; color:var(--text-dim); }
+  .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-top:2px; }
+
+  /* ══════════════════════════════════════════════
+     CANVAS
+  ══════════════════════════════════════════════ */
+  .canvas-wrap { flex:1; position:relative; overflow:hidden; }
+  #three-canvas { display:block; width:100% !important; height:100% !important; }
+
+  /* Canvas overlay info bar */
+  .canvas-infobar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 32px;
+    background: linear-gradient(180deg, rgba(7,9,13,0.85) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 16px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .infobar-item {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .infobar-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--blue-light);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Corner watermark */
+  .canvas-watermark {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.08);
+    letter-spacing: 2px;
+    pointer-events: none;
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* Compass */
+  .canvas-compass {
+    position: absolute;
+    bottom: 20px; left: 20px;
+    width: 48px; height: 48px;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* Empty state */
+  #empty-state {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:16px; pointer-events:none;
+  }
+  .empty-icon {
+    width: 80px; height: 80px;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    display:flex; align-items:center; justify-content:center;
+    color: var(--text-dim);
+    background: rgba(255,255,255,0.02);
+  }
+  .empty-text { color:var(--text-dim); font-size:13px; text-align:center; line-height:1.7; }
+  .empty-sub { font-size:10px; color:var(--text-dim); opacity:0.6; font-family:'IBM Plex Mono',monospace; letter-spacing:1px; }
+
+  /* Loading */
+  #loading {
+    position:absolute; inset:0;
+    background: rgba(7,9,13,0.9);
+    display:none; align-items:center; justify-content:center;
+    flex-direction:column; gap:16px;
+    pointer-events:none; z-index:20;
+  }
+  #loading.show { display:flex; }
+  .spinner-wrap { position:relative; width:48px; height:48px; }
+  .spinner-outer {
+    width:48px; height:48px;
+    border: 1px solid var(--border2);
+    border-top-color: var(--blue-light);
+    border-radius: 50%;
+    animation: spin .9s linear infinite;
+  }
+  .spinner-inner {
+    position:absolute; top:8px; left:8px; right:8px; bottom:8px;
+    border: 1px solid transparent;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .6s linear infinite reverse;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-size:11px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; letter-spacing:2px; }
+  .loading-sub { font-size:9px; color:var(--text-dim); opacity:0.5; font-family:'IBM Plex Mono',monospace; letter-spacing:1px; }
+
+  /* Tooltip */
+  #marker-tooltip {
+    position:absolute; pointer-events:none;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--blue-light);
+    border-radius: 4px;
+    padding: 12px 16px;
+    min-width: 200px; max-width: 260px;
+    display:none; z-index:30;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  }
+  #marker-tooltip.show { display:block; }
+  .tt-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .tt-title { font-weight:600; font-size:12.5px; color:var(--text); flex:1; }
+  .tt-badge {
+    display:inline-flex; align-items:center;
+    padding:2px 8px; border-radius:2px;
+    font-size:9.5px; font-weight:600; letter-spacing:0.5px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .tt-divider { height:1px; background:var(--border); margin-bottom:8px; }
+  .tt-row { display:flex; gap:6px; margin-bottom:4px; }
+  .tt-label { font-size:9.5px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; letter-spacing:0.5px; min-width:36px; }
+  .tt-type { font-size:11px; color:var(--text-mid); }
+  .tt-desc { font-size:10.5px; color:var(--text-dim); line-height:1.6; margin-top:6px; }
+
+  /* Cursor hint */
+  #cursor-hint {
+    position:absolute; bottom:20px; left:50%;
+    transform:translateX(-50%);
+    background: rgba(7,9,13,0.88);
+    border: 1px solid var(--accent);
+    color: #e06050; font-size:11px;
+    padding:7px 18px; border-radius:2px;
+    pointer-events:none; display:none; z-index:30;
+    font-family:'IBM Plex Mono',monospace; letter-spacing:1.5px;
+  }
+  #cursor-hint.show { display:block; }
+
+  /* Modal */
+  .modal-backdrop {
+    position:fixed; inset:0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index:100; display:none;
+    align-items:center; justify-content:center;
+  }
+  .modal-backdrop.show { display:flex; }
+  .modal {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-top: 2px solid var(--blue-light);
+    border-radius: 4px;
+    padding: 24px 24px 20px;
+    width: 360px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+  }
+  .modal-header { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .modal-icon {
+    width:28px; height:28px;
+    background: rgba(200,57,43,0.12);
+    border: 1px solid rgba(200,57,43,0.3);
+    border-radius:3px;
+    display:flex; align-items:center; justify-content:center;
+    color: var(--accent); font-size:13px;
+  }
+  .modal h3 { font-size:14px; font-weight:600; letter-spacing:0.3px; }
+  .form-group { margin-bottom:14px; }
+  .form-label {
+    font-size:9.5px; color:var(--text-dim);
+    margin-bottom:6px; letter-spacing:1.5px;
+    display:block; font-family:'IBM Plex Mono',monospace;
+  }
+  .form-input, .form-select, .form-textarea {
+    width:100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border2);
+    border-radius:3px;
+    color: var(--text); padding:9px 11px;
+    font-size:12px; font-family:'Noto Sans KR',sans-serif;
+    outline:none; transition:border-color .15s;
+  }
+  .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--blue-light); }
+  .form-textarea { resize:vertical; min-height:64px; }
+  .form-select option { background:var(--surface2); }
+  .modal-btns { display:flex; gap:8px; margin-top:18px; }
+  .btn-confirm {
+    flex:1; padding:9px;
+    background: var(--blue); border:none; border-radius:3px;
+    color:#fff; font-size:12.5px; cursor:pointer;
+    font-family:'Noto Sans KR',sans-serif; font-weight:500;
+    transition:background .15s; letter-spacing:0.3px;
+  }
+  .btn-confirm:hover { background: var(--blue-light); }
+  .btn-cancel {
+    flex:1; padding:9px;
+    background:transparent; border:1px solid var(--border2);
+    border-radius:3px; color:var(--text-dim);
+    font-size:12.5px; cursor:pointer;
+    font-family:'Noto Sans KR',sans-serif; transition:all .15s;
+  }
+  .btn-cancel:hover { border-color:var(--border2); color:var(--text); background:rgba(255,255,255,0.04); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+  .no-markers { color:var(--text-dim); font-size:10.5px; text-align:center; padding:12px 0; font-family:'IBM Plex Mono',monospace; letter-spacing:0.5px; }
+
+  /* 토글 버튼 (격자/축 on/off) */
+  .toggle-row { display:flex; gap:5px; flex-wrap:wrap; }
+  .toggle-btn {
+    flex:1; min-width:0;
+    padding:6px 8px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius:3px;
+    color: var(--text-dim);
+    font-size:10px;
+    font-family:'IBM Plex Mono',monospace;
+    cursor:pointer;
+    transition:all .15s;
+    text-align:center;
+    letter-spacing:0.5px;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .toggle-btn.on {
+    background: rgba(59,130,196,0.15);
+    border-color: var(--blue-light);
+    color: var(--blue-light);
+  }
+  .toggle-btn:hover { filter:brightness(1.2); }
+
+  /* 렌더링 모드 버튼 */
+  .mode-btns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+  .mode-btn {
+    padding:7px 4px;
+    background: rgba(255,255,255,0.02);
+    border:1px solid var(--border);
+    border-radius:3px;
+    color:var(--text-dim);
+    font-size:10px;
+    font-family:'IBM Plex Mono',monospace;
+    cursor:pointer;
+    transition:all .15s;
+    text-align:center;
+    letter-spacing:0.3px;
+  }
+  .mode-btn.active {
+    background: rgba(37,99,168,0.2);
+    border-color: var(--blue-light);
+    color: var(--blue-light);
+    font-weight:600;
+  }
+  .mode-btn:hover { border-color:var(--border2); color:var(--text); }
+
+  /* 보고서 버튼 */
+  .report-btn {
+    width: 100%;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, rgba(37,99,168,0.15) 0%, rgba(37,99,168,0.08) 100%);
+    border: 1px solid rgba(59,130,196,0.4);
+    border-radius: 3px;
+    color: var(--blue-light);
+    font-size: 11.5px;
+    font-family: 'Noto Sans KR', sans-serif;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+  }
+  .report-btn:hover {
+    background: linear-gradient(135deg, rgba(37,99,168,0.28) 0%, rgba(37,99,168,0.18) 100%);
+    border-color: var(--blue-light);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(59,130,196,0.2);
+  }
+  .report-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* 보고서 프린트 스타일 */
+  @media print {
+    body > *:not(#report-print-area) { display: none !important; }
+    #report-print-area {
+      display: block !important;
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      z-index: 9999;
+      padding: 0;
+    }
+  }
+  #report-print-area { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="header-brand">
+    <div class="brand-emblem"></div>
+    <div class="brand-text-wrap">
+      <div class="brand-title">건설현장 추락위험 시각화 플랫폼</div>
+      <div class="brand-sub">BIM SAFETY MANAGEMENT SYSTEM · v2.0</div>
+    </div>
+  </div>
+
+  <div class="header-nav">
+    <span class="nav-tag">골조공사</span>
+    <span class="nav-sep">›</span>
+    <span class="nav-tag">추락위험 분석</span>
+    <span class="nav-sep">›</span>
+    <span class="nav-tag">3D 시각화</span>
+  </div>
+
+  <div class="header-stats">
+    <div class="stat-cell s-high">
+      <div class="stat-num" id="stat-high">0</div>
+      <div class="stat-lbl">고위험</div>
+    </div>
+    <div class="stat-cell s-mid">
+      <div class="stat-num" id="stat-mid">0</div>
+      <div class="stat-lbl">중위험</div>
+    </div>
+    <div class="stat-cell s-low">
+      <div class="stat-num" id="stat-low">0</div>
+      <div class="stat-lbl">저위험</div>
+    </div>
+    <div class="stat-cell s-total">
+      <div class="stat-num" id="stat-total">0</div>
+      <div class="stat-lbl">전체</div>
+    </div>
+  </div>
+
+  <div class="header-time">
+    <div id="live-time">--:--:--</div>
+    <div id="live-date">----. --. --.</div>
+  </div>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <div class="panel-section">
+      <div class="panel-title">BIM 모델 불러오기</div>
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+        </svg>
+        BIM 모델 파일 업로드
+      </button>
+      <input type="file" id="file-input" accept=".glb,.gltf,.3dm" />
+      <div style="display:flex;gap:4px;margin-top:7px;flex-wrap:wrap;">
+        <span style="font-size:9px;padding:2px 7px;border-radius:2px;background:rgba(37,99,168,0.15);border:1px solid rgba(59,130,196,0.35);color:#5090c0;font-family:'IBM Plex Mono',monospace;">GLB</span>
+        <span style="font-size:9px;padding:2px 7px;border-radius:2px;background:rgba(37,99,168,0.15);border:1px solid rgba(59,130,196,0.35);color:#5090c0;font-family:'IBM Plex Mono',monospace;">GLTF</span>
+        <span style="font-size:9px;padding:2px 7px;border-radius:2px;background:rgba(100,60,168,0.15);border:1px solid rgba(140,90,200,0.35);color:#a070d0;font-family:'IBM Plex Mono',monospace;">3DM</span>
+        <span style="position:relative;font-size:9px;padding:2px 7px;border-radius:2px;background:rgba(168,100,30,0.12);border:1px solid rgba(200,140,50,0.3);color:#b08030;font-family:'IBM Plex Mono',monospace;cursor:help;" title="SKP는 직접 로드 불가 — SketchUp에서 File → Export → 3D Model → GLB로 변환 후 업로드하세요">SKP ⓘ</span>
+      </div>
+      <div id="model-name">파일 미선택</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">위험요소 수동 추가</div>
+      <button class="add-marker-btn" id="add-marker-btn" onclick="toggleAddMode()">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+        </svg>
+        <span id="add-btn-label">마커 배치 모드 시작</span>
+      </button>
+      <div class="risk-types" id="risk-types">
+        <button class="risk-type-btn selected" data-type="슬래브 개구부" data-level="high" onclick="selectRiskType(this)">
+          <div class="risk-dot" style="background:var(--danger-high)"></div>슬래브 개구부
+        </button>
+        <button class="risk-type-btn" data-type="계단실" data-level="high" onclick="selectRiskType(this)">
+          <div class="risk-dot" style="background:var(--danger-high)"></div>계단실
+        </button>
+        <button class="risk-type-btn" data-type="슬래브 가장자리" data-level="mid" onclick="selectRiskType(this)">
+          <div class="risk-dot" style="background:var(--danger-mid)"></div>슬래브 가장자리
+        </button>
+        <button class="risk-type-btn" data-type="외부 비계" data-level="mid" onclick="selectRiskType(this)">
+          <div class="risk-dot" style="background:var(--danger-mid)"></div>외부 비계
+        </button>
+        <button class="risk-type-btn" data-type="가장자리 작업" data-level="low" onclick="selectRiskType(this)">
+          <div class="risk-dot" style="background:var(--danger-low)"></div>가장자리 작업
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-section-list">
+      <div class="panel-title">위험요소 목록</div>
+      <div class="marker-list" id="marker-list">
+        <div class="no-markers">— 등록된 위험요소 없음 —</div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">뷰 조작</div>
+      <div class="view-btns">
+        <button class="view-btn full" onclick="resetCamera()">⟳ 카메라 초기화</button>
+        <button class="view-btn" onclick="setView('top')">▲ 상단 뷰</button>
+        <button class="view-btn" onclick="setView('front')">▶ 정면 뷰</button>
+        <button class="view-btn" onclick="setView('iso')">◈ 등각 뷰</button>
+        <button class="view-btn" onclick="setView('side')">◀ 측면 뷰</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">표시 제어</div>
+      <div class="toggle-row" style="margin-bottom:8px;">
+        <button class="toggle-btn on" id="btn-grid" onclick="toggleGrid()">
+          <span>▦</span> 격자
+        </button>
+        <button class="toggle-btn on" id="btn-axis" onclick="toggleAxis()">
+          <span>⊹</span> 축
+        </button>
+        <button class="toggle-btn on" id="btn-markers" onclick="toggleMarkers()">
+          <span>◎</span> 마커
+        </button>
+      </div>
+      <div class="panel-title" style="margin-top:8px;">렌더링 모드</div>
+      <div class="mode-btns">
+        <button class="mode-btn active" id="mode-default" onclick="setRenderMode('default')">기본</button>
+        <button class="mode-btn" id="mode-xray" onclick="setRenderMode('xray')">X-Ray</button>
+        <button class="mode-btn" id="mode-render" onclick="setRenderMode('render')">렌더링</button>
+      </div>
+    </div>
+
+    <div class="panel-section" style="overflow-y:auto;max-height:240px;">
+      <div class="panel-title">추락위험 기준 (산안법)</div>
+      <div class="legend">
+        <div class="legend-item" style="flex-direction:column;align-items:flex-start;gap:5px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="legend-dot" style="background:var(--danger-high)"></div>
+            <span style="color:var(--danger-high);font-weight:600;font-size:11px">고위험 — 2m~10m / 초고위험 10m↑</span>
+          </div>
+          <div style="font-size:9.5px;color:var(--text-dim);padding-left:18px;line-height:1.6;font-family:'IBM Plex Mono',monospace">
+            §42 안전망 의무(3m↑) / 안전대+추락방지(10m↑)
+          </div>
+        </div>
+        <div class="legend-item" style="flex-direction:column;align-items:flex-start;gap:5px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="legend-dot" style="background:var(--danger-mid)"></div>
+            <span style="color:var(--danger-mid);font-weight:600;font-size:11px">중위험 — 2m 이상</span>
+          </div>
+          <div style="font-size:9.5px;color:var(--text-dim);padding-left:18px;line-height:1.6;font-family:'IBM Plex Mono',monospace">
+            §13 안전난간 설치 의무
+          </div>
+        </div>
+        <div class="legend-item" style="flex-direction:column;align-items:flex-start;gap:5px;padding:8px 0">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="legend-dot" style="background:var(--danger-low)"></div>
+            <span style="color:var(--danger-low);font-weight:600;font-size:11px">주의 — 2m 미만</span>
+          </div>
+          <div style="font-size:9.5px;color:var(--text-dim);padding-left:18px;line-height:1.6;font-family:'IBM Plex Mono',monospace">
+            작업발판 설치 권고
+          </div>
+        </div>
+        <div style="padding:8px;margin-top:4px;background:rgba(255,255,255,0.02);border-radius:3px;border:1px solid var(--border)">
+          <div style="font-size:9px;color:var(--text-dim);line-height:1.7;font-family:'IBM Plex Mono',monospace">
+            ※ 지면 기준 = 격자 (Y = 0)<br>
+            ※ 산업안전보건기준에 관한 규칙
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">분석 보고서</div>
+      <button class="report-btn" onclick="generateReport()" id="report-btn">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        안전점검 보고서 출력
+      </button>
+    </div>
+
+  </div>
+  <div class="canvas-wrap" id="canvas-wrap">
+    <canvas id="three-canvas"></canvas>
+
+    <!-- 상단 인포바 -->
+    <div class="canvas-infobar">
+      <div class="infobar-item">
+        <div class="infobar-dot"></div>
+        SYSTEM ONLINE
+      </div>
+      <div class="infobar-item">· 3D BIM VIEWER</div>
+      <div class="infobar-item">· 산업안전보건기준 적용</div>
+    </div>
+
+    <!-- 워터마크 -->
+    <div class="canvas-watermark">
+      BIM SAFETY<br>MANAGEMENT<br>SYSTEM
+    </div>
+
+    <!-- 빈 상태 -->
+    <div id="empty-state">
+      <div class="empty-icon">
+        <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
+          <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+          <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
+        </svg>
+      </div>
+      <div class="empty-text">BIM 모델 파일을 업로드하세요</div>
+      <div class="empty-sub">GLB · GLTF 형식 지원</div>
+    </div>
+
+    <!-- 로딩 -->
+    <div id="loading">
+      <div class="spinner-wrap">
+        <div class="spinner-outer"></div>
+        <div class="spinner-inner"></div>
+      </div>
+      <div class="loading-text">MODEL LOADING</div>
+      <div class="loading-sub">BIM 데이터 처리 중...</div>
+    </div>
+
+    <!-- 툴팁 -->
+    <div id="marker-tooltip">
+      <div class="tt-header">
+        <div class="tt-title" id="tt-name"></div>
+        <div id="tt-badge" class="tt-badge"></div>
+      </div>
+      <div class="tt-divider"></div>
+      <div class="tt-row">
+        <div class="tt-label">유형</div>
+        <div class="tt-type" id="tt-type"></div>
+      </div>
+      <div class="tt-desc" id="tt-desc"></div>
+    </div>
+
+    <!-- 커서 힌트 -->
+    <div id="cursor-hint">⊕ 모델 클릭 → 위험요소 배치</div>
+  </div>
+
+</div>
+
+<!-- 마커 등록 모달 -->
+<div class="modal-backdrop" id="marker-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon">⚠</div>
+      <h3>위험요소 등록</h3>
+    </div>
+    <div class="form-group">
+      <label class="form-label">위험요소 명칭</label>
+      <input class="form-input" id="m-name" placeholder="예: 3층 슬래브 개구부 A구역" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">위험 유형</label>
+      <select class="form-select" id="m-type">
+        <option value="슬래브 개구부" data-level="high">슬래브 개구부 (고위험)</option>
+        <option value="계단실" data-level="high">계단실 (고위험)</option>
+        <option value="슬래브 가장자리" data-level="mid">슬래브 가장자리 (중위험)</option>
+        <option value="외부 비계" data-level="mid">외부 비계 (중위험)</option>
+        <option value="가장자리 작업" data-level="low">가장자리 작업 (저위험)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">비고 및 안전조치 사항</label>
+      <textarea class="form-textarea" id="m-desc" placeholder="위험 상세 내용, 안전조치 계획 등 입력"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-confirm" onclick="confirmMarker()">등록</button>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GLTFLoader CDN (jsDelivr - 안정적) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<!-- rhino3dm.js (3DM 파일 로더) -->
+<script src="https://cdn.jsdelivr.net/npm/rhino3dm@8.4.0/rhino3dm.min.js"></script>
+<script>
+// 실시간 시계
+function updateClock(){
+  const now=new Date();
+  const hh=String(now.getHours()).padStart(2,'0');
+  const mm=String(now.getMinutes()).padStart(2,'0');
+  const ss=String(now.getSeconds()).padStart(2,'0');
+  const yy=now.getFullYear();
+  const mo=String(now.getMonth()+1).padStart(2,'0');
+  const dd=String(now.getDate()).padStart(2,'0');
+  document.getElementById('live-time').textContent=`${hh}:${mm}:${ss}`;
+  document.getElementById('live-date').textContent=`${yy}. ${mo}. ${dd}.`;
+}
+setInterval(updateClock,1000); updateClock();
+</script>
+<script>
+// ─── SCENE SETUP ─────────────────────────────────────────────────────────────
+const canvas = document.getElementById('three-canvas');
+const wrap   = document.getElementById('canvas-wrap');
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.setClearColor(0x0a0e14);
+const DEFAULT_BG = new THREE.Color(0x0a0e14);
+const RENDER_BG  = new THREE.Color(0x87ceeb); // 하늘색
+
+const scene = new THREE.Scene();
+// fog 제거
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100000);
+camera.position.set(10,10,10);
+
+// Lights
+const ambLight = new THREE.AmbientLight(0x8090aa, 0.7);
+scene.add(ambLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+dirLight.position.set(1,2,1);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width  = 2048;
+dirLight.shadow.mapSize.height = 2048;
+dirLight.shadow.bias = -0.001;
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight(0x4080ff, 0.3);
+fillLight.position.set(-1,0.5,-1); scene.add(fillLight);
+
+// 렌더 모드 전용 추가 조명 (평소엔 꺼둠)
+const sunLight = new THREE.DirectionalLight(0xfff4e0, 0.0); // 따뜻한 햇빛
+sunLight.position.set(5, 10, 3);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width  = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 0.5;
+sunLight.shadow.camera.far  = 5000;
+sunLight.shadow.camera.left = sunLight.shadow.camera.bottom = -500;
+sunLight.shadow.camera.right = sunLight.shadow.camera.top  =  500;
+sunLight.shadow.bias = -0.001;
+scene.add(sunLight);
+
+const skyLight = new THREE.DirectionalLight(0xc8deff, 0.0); // 하늘 반사광 (쿨톤)
+skyLight.position.set(-3, 8, -5);
+scene.add(skyLight);
+
+const groundBounce = new THREE.DirectionalLight(0xffe8c0, 0.0); // 지면 반사
+groundBounce.position.set(0, -1, 0);
+scene.add(groundBounce);
+
+const gridHelper = new THREE.GridHelper(40,40,0x1e2d3d,0x141e28);
+scene.add(gridHelper);
+
+// ─── 축 기준선 (X=빨강, Y=초록, Z=파랑) ──────────────────────────────────────
+const AXIS_LEN = 15;
+let currentAxisLen = AXIS_LEN;
+
+// 축선 + 눈금을 한 그룹으로 만드는 함수
+function buildAxisGeometry(len, tickInterval, tickSize){
+  // 본선
+  const pts = [new THREE.Vector3(0,0,0)];
+  for(let d=tickInterval; d<=len+0.001; d+=tickInterval) pts.push(new THREE.Vector3(d,0,0));
+  // 눈금선 (Y방향 짧은 선)
+  const tickPts = [];
+  for(let d=tickInterval; d<=len+0.001; d+=tickInterval){
+    tickPts.push(new THREE.Vector3(d, -tickSize, 0));
+    tickPts.push(new THREE.Vector3(d,  tickSize, 0));
+    tickPts.push(new THREE.Vector3(d, 0, -tickSize));
+    tickPts.push(new THREE.Vector3(d, 0,  tickSize));
+  }
+  return { mainPts: [new THREE.Vector3(0,0,0), new THREE.Vector3(len,0,0)], tickPts };
+}
+
+function makeAxisGroup(len, color, rotY){
+  const group = new THREE.Group();
+  group.rotation.y = rotY;
+
+  // 본선 (굵게 보이도록 3개 오프셋 라인 겹치기)
+  const mainMat = new THREE.LineBasicMaterial({ color, depthTest:false });
+  const offsets = [[0,0],[0.008,0.008],[-0.008,0.008],[0.008,-0.008]];
+  offsets.forEach(([oy,oz])=>{
+    const pts=[new THREE.Vector3(0,oy,oz), new THREE.Vector3(len,oy,oz)];
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);
+    const line=new THREE.Line(geo,mainMat);
+    line.renderOrder=999;
+    group.add(line);
+  });
+
+  // 5단위마다 눈금 (짧은 십자선)
+  const tickMat = new THREE.LineBasicMaterial({ color, depthTest:false, opacity:0.7, transparent:true });
+  const tickInterval = 5;
+  for(let d=tickInterval; d<=len+0.001; d+=tickInterval){
+    const ts = len * 0.035; // 눈금 길이 = 축 길이의 3.5%
+    // 수직 눈금 (본선에 수직 방향 2개)
+    [
+      [new THREE.Vector3(d,-ts,0), new THREE.Vector3(d,ts,0)],
+      [new THREE.Vector3(d,0,-ts), new THREE.Vector3(d,0,ts)],
+    ].forEach(pair=>{
+      const geo=new THREE.BufferGeometry().setFromPoints(pair);
+      // 눈금도 굵게 3중
+      [-0.004,0,0.004].forEach(off=>{
+        const pts=[
+          new THREE.Vector3(pair[0].x+off, pair[0].y, pair[0].z),
+          new THREE.Vector3(pair[1].x+off, pair[1].y, pair[1].z),
+        ];
+        const g=new THREE.BufferGeometry().setFromPoints(pts);
+        const l=new THREE.Line(g,tickMat);
+        l.renderOrder=999;
+        group.add(l);
+      });
+    });
+  }
+  return group;
+}
+
+const axisGroup = new THREE.Group();
+// X축 (rotY=0 → +X 방향)
+axisGroup.add(makeAxisGroup(AXIS_LEN, 0xe04040, 0));
+// Z축 (rotY=-π/2 → +Z 방향)
+axisGroup.add(makeAxisGroup(AXIS_LEN, 0x4080e0, -Math.PI/2));
+// Y축 (별도 처리: +Y 방향)
+(()=>{
+  const g=new THREE.Group();
+  const mat=new THREE.LineBasicMaterial({color:0x40d040,depthTest:false});
+  const offsets=[[0,0],[0.008,0],[0,0.008],[-0.008,0]];
+  offsets.forEach(([ox,oz])=>{
+    const pts=[new THREE.Vector3(ox,0,oz),new THREE.Vector3(ox,AXIS_LEN,oz)];
+    const geo=new THREE.BufferGeometry().setFromPoints(pts);
+    const line=new THREE.Line(geo,mat);
+    line.renderOrder=999;
+    g.add(line);
+  });
+  const tickMat=new THREE.LineBasicMaterial({color:0x40d040,depthTest:false,opacity:0.7,transparent:true});
+  for(let d=5;d<=AXIS_LEN+0.001;d+=5){
+    const ts=AXIS_LEN*0.035;
+    [
+      [new THREE.Vector3(-ts,d,0),new THREE.Vector3(ts,d,0)],
+      [new THREE.Vector3(0,d,-ts),new THREE.Vector3(0,d,ts)],
+    ].forEach(pair=>{
+      [-0.004,0,0.004].forEach(off=>{
+        const pts=[
+          new THREE.Vector3(pair[0].x,pair[0].y+off,pair[0].z),
+          new THREE.Vector3(pair[1].x,pair[1].y+off,pair[1].z),
+        ];
+        const geo=new THREE.BufferGeometry().setFromPoints(pts);
+        const l=new THREE.Line(geo,tickMat);
+        l.renderOrder=999;
+        g.add(l);
+      });
+    });
+  }
+  axisGroup.add(g);
+})();
+scene.add(axisGroup);
+
+// 축 라벨 스프라이트
+function makeAxisLabel(text, color, pos){
+  const canvas=document.createElement('canvas');
+  canvas.width=80; canvas.height=80;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,80,80);
+  ctx.beginPath();
+  ctx.arc(40,40,34,0,Math.PI*2);
+  ctx.fillStyle=color+'cc';
+  ctx.fill();
+  ctx.strokeStyle=color;
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.fillStyle='#ffffff';
+  ctx.font='bold 36px monospace';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(text,40,41);
+  const tex=new THREE.CanvasTexture(canvas);
+  const mat=new THREE.SpriteMaterial({map:tex,depthTest:false});
+  const sprite=new THREE.Sprite(mat);
+  sprite.position.copy(pos);
+  sprite.renderOrder=1000;
+  return sprite;
+}
+
+// 숫자 눈금 라벨 (작은 텍스트 스프라이트)
+function makeTickLabel(text, color, pos, size){
+  const w=96, h=40;
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle=color;
+  ctx.font='bold 24px monospace';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(text,w/2,h/2);
+  const tex=new THREE.CanvasTexture(canvas);
+  const mat=new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true,opacity:0.85});
+  const sprite=new THREE.Sprite(mat);
+  sprite.position.copy(pos);
+  const s=size||1;
+  sprite.scale.set(s*2.4, s, 1);
+  sprite.renderOrder=1000;
+  return sprite;
+}
+
+// 눈금 라벨 그룹 (별도 관리)
+const axisTickLabelGroup = new THREE.Group();
+scene.add(axisTickLabelGroup);
+const axisLabelGroup=new THREE.Group();
+axisLabelGroup.add(makeAxisLabel('X','#e04040',new THREE.Vector3(AXIS_LEN*1.1,0,0)));
+axisLabelGroup.add(makeAxisLabel('Y','#40d040',new THREE.Vector3(0,AXIS_LEN*1.1,0)));
+axisLabelGroup.add(makeAxisLabel('Z','#4080e0',new THREE.Vector3(0,0,AXIS_LEN*1.1)));
+scene.add(axisLabelGroup);
+
+function updateAxisScale(len){
+  currentAxisLen = len;
+  // 축 그룹 전체 재생성
+  while(axisGroup.children.length) axisGroup.remove(axisGroup.children[0]);
+
+  // X축
+  axisGroup.add(makeAxisGroup(len, 0xe04040, 0));
+  // Z축
+  axisGroup.add(makeAxisGroup(len, 0x4080e0, -Math.PI/2));
+  // Y축
+  (()=>{
+    const g=new THREE.Group();
+    const mat=new THREE.LineBasicMaterial({color:0x40d040,depthTest:false});
+    const offsets=[[0.008,0],[0,0.008],[-0.008,0],[0,0]];
+    offsets.forEach(([ox,oz])=>{
+      const pts=[new THREE.Vector3(ox,0,oz),new THREE.Vector3(ox,len,oz)];
+      const geo=new THREE.BufferGeometry().setFromPoints(pts);
+      const line=new THREE.Line(geo,mat);
+      line.renderOrder=999;
+      g.add(line);
+    });
+    const tickMat=new THREE.LineBasicMaterial({color:0x40d040,depthTest:false,opacity:0.7,transparent:true});
+    for(let d=5;d<=len+0.001;d+=5){
+      const ts=len*0.035;
+      [
+        [new THREE.Vector3(-ts,d,0),new THREE.Vector3(ts,d,0)],
+        [new THREE.Vector3(0,d,-ts),new THREE.Vector3(0,d,ts)],
+      ].forEach(pair=>{
+        [-0.004,0,0.004].forEach(off=>{
+          const pts=[
+            new THREE.Vector3(pair[0].x,pair[0].y+off,pair[0].z),
+            new THREE.Vector3(pair[1].x,pair[1].y+off,pair[1].z),
+          ];
+          const geo=new THREE.BufferGeometry().setFromPoints(pts);
+          const l=new THREE.Line(geo,tickMat);
+          l.renderOrder=999;
+          g.add(l);
+        });
+      });
+    }
+    axisGroup.add(g);
+  })();
+
+  // 라벨 위치 + 크기
+  axisLabelGroup.children[0].position.set(len*1.1,0,0);
+  axisLabelGroup.children[1].position.set(0,len*1.1,0);
+  axisLabelGroup.children[2].position.set(0,0,len*1.1);
+  const s=len*0.10;
+  axisLabelGroup.children.forEach(sp=>sp.scale.set(s,s,1));
+
+  // 눈금 숫자 라벨 재생성
+  while(axisTickLabelGroup.children.length) axisTickLabelGroup.remove(axisTickLabelGroup.children[0]);
+  const tickInterval=5;
+  const labelSize=len*0.055;
+  const labelOffset=len*0.06; // 축에서 살짝 띄움
+  for(let d=tickInterval; d<=len+0.001; d+=tickInterval){
+    const unitLabel = (typeof modelUnitPerMeter!=='undefined' && modelUnitPerMeter!==1)
+      ? `${(d/modelUnitPerMeter).toFixed(0)}m` : `${d}`;
+    // X축 숫자 (Z방향으로 오프셋)
+    axisTickLabelGroup.add(makeTickLabel(unitLabel,'#e06060',new THREE.Vector3(d, labelOffset, labelOffset), labelSize));
+    // Z축 숫자 (X방향으로 오프셋)
+    axisTickLabelGroup.add(makeTickLabel(unitLabel,'#5090e0',new THREE.Vector3(labelOffset, labelOffset, d), labelSize));
+    // Y축 숫자 (X방향으로 오프셋)
+    axisTickLabelGroup.add(makeTickLabel(unitLabel,'#50d050',new THREE.Vector3(labelOffset*1.5, d, 0), labelSize));
+  }
+}
+
+// ─── ORBIT CONTROLS ───────────────────────────────────────────────────────────
+let isOrbiting=false, isPanning=false;
+let mouse={x:0,y:0};
+let spherical={theta:Math.PI/4, phi:Math.PI/3, radius:20};
+let target=new THREE.Vector3(0,0,0);
+
+function updateCamera(){
+  const r=spherical.radius, p=spherical.phi, t=spherical.theta;
+  camera.position.set(
+    target.x + r*Math.sin(p)*Math.sin(t),
+    target.y + r*Math.cos(p),
+    target.z + r*Math.sin(p)*Math.cos(t)
+  );
+  camera.lookAt(target);
+}
+updateCamera();
+
+function panSpeed(){ return spherical.radius*0.0012; }
+
+canvas.addEventListener('mousedown', e=>{
+  if(addMode && modelLoaded && e.button===0) return;
+  if(e.button===0) isOrbiting=true;
+  if(e.button===1){isPanning=true; e.preventDefault();}
+  if(e.button===2) isPanning=true;
+  mouse.x=e.clientX; mouse.y=e.clientY;
+});
+window.addEventListener('mouseup', e=>{
+  if(e.button===0) isOrbiting=false;
+  if(e.button===1||e.button===2) isPanning=false;
+});
+window.addEventListener('mousemove', e=>{
+  if(isOrbiting){
+    const dx=(e.clientX-mouse.x)*0.005;
+    const dy=(e.clientY-mouse.y)*0.005;
+    spherical.theta -= dx;
+    spherical.phi = Math.max(0.05, Math.min(Math.PI-0.05, spherical.phi-dy));
+    mouse.x=e.clientX; mouse.y=e.clientY;
+    updateCamera();
+  }
+  if(isPanning){
+    const sp=panSpeed();
+    const dx=(e.clientX-mouse.x)*sp;
+    const dy=(e.clientY-mouse.y)*sp;
+    const camDir=new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    const right=new THREE.Vector3().crossVectors(camDir, camera.up).normalize();
+    target.addScaledVector(right,-dx);
+    target.y += dy;
+    mouse.x=e.clientX; mouse.y=e.clientY;
+    updateCamera();
+  }
+  checkMarkerHover(e);
+});
+canvas.addEventListener('wheel', e=>{
+  spherical.radius = Math.max(0.5, spherical.radius + e.deltaY * spherical.radius * 0.001);
+  updateCamera();
+},{passive:true});
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+
+// ─── RESIZE ───────────────────────────────────────────────────────────────────
+function onResize(){
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(onResize).observe(wrap);
+onResize();
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let modelLoaded=false, loadedModel=null;
+let addMode=false, pendingPosition=null;
+let selectedRiskType='슬래브 개구부', selectedRiskLevel='high';
+let markers=[], markerObjects=[];
+let modelScale=1; // 모델 크기 기준값 (마커 스케일에 사용)
+
+const LEVEL_COLORS={high:0xe84040, mid:0xf5a623, low:0x4caf7d};
+const LEVEL_LABEL={high:'고위험', mid:'중위험', low:'저위험'};
+const LEVEL_CSS={high:'var(--danger-high)', mid:'var(--danger-mid)', low:'var(--danger-low)'};
+
+// ─── RENDER LOOP ──────────────────────────────────────────────────────────────
+function animate(){
+  requestAnimationFrame(animate);
+  const t=performance.now()*0.001;
+  markerObjects.forEach((m,i)=>{
+    m.ring.scale.setScalar(1 + 0.18*Math.sin(t*2.5+i*1.1));
+    m.ring.material.opacity = 0.4 + 0.25*Math.sin(t*2.5+i*1.1);
+    m.sphere.position.y = m.baseY + modelScale*0.008*Math.sin(t*2+i);
+  });
+  renderer.render(scene,camera);
+}
+animate();
+
+// ─── FILE UPLOAD ──────────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  document.getElementById('model-name').textContent=file.name;
+  showLoading(true);
+
+  if(ext==='3dm'){
+    load3DM(file);
+  } else {
+    // GLB / GLTF
+    const reader=new FileReader();
+    reader.onload=evt=>{
+      const loader=new THREE.GLTFLoader();
+      loader.parse(evt.target.result, '', gltf=>{
+        onModelLoaded(gltf);
+      }, err=>{
+        showLoading(false);
+        alert('GLB 파싱 실패: '+(err&&err.message?err.message:String(err)));
+      });
+    };
+    reader.onerror=()=>{ showLoading(false); alert('파일 읽기 실패'); };
+    reader.readAsArrayBuffer(file);
+  }
+});
+
+// ─── 3DM (Rhino) 로더 ─────────────────────────────────────────────────────────
+async function load3DM(file){
+  try {
+    // rhino3dm 모듈 초기화
+    if(!window._rhino){
+      document.querySelector('.loading-text').textContent='RHINO3DM 초기화 중...';
+      window._rhino = await rhino3dm();
+    }
+    const rhino = window._rhino;
+    document.querySelector('.loading-text').textContent='3DM 파싱 중...';
+
+    const buf = await file.arrayBuffer();
+    const arr = new Uint8Array(buf);
+
+    // rhino3dm으로 파일 파싱
+    const doc = rhino.File3dm.fromByteArray(arr);
+    if(!doc){ throw new Error('3DM 파일 파싱 실패'); }
+
+    const scene3dm = new THREE.Group();
+    const objects = doc.objects();
+
+    for(let i=0; i<objects.count; i++){
+      const obj = objects.get(i);
+      const geo = obj.geometry();
+      if(!geo) continue;
+
+      const typeName = geo.objectType;
+      // Mesh 타입만 처리
+      if(typeName === rhino.ObjectType.Mesh){
+        const vertices = geo.vertices();
+        const faces    = geo.faces();
+        if(!vertices || !faces) continue;
+
+        const threeGeo = new THREE.BufferGeometry();
+        // 버텍스
+        const verts = [];
+        for(let v=0; v<vertices.count; v++){
+          const pt = vertices.get(v);
+          verts.push(pt[0], pt[1], pt[2]);
+        }
+        threeGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+
+        // 인덱스 (삼각형화)
+        const indices = [];
+        for(let f=0; f<faces.count; f++){
+          const face = faces.get(f);
+          indices.push(face[0], face[1], face[2]);
+          if(face[2] !== face[3]){
+            indices.push(face[0], face[2], face[3]);
+          }
+        }
+        threeGeo.setIndex(indices);
+        threeGeo.computeVertexNormals();
+
+        // 레이어 색상
+        const layerIdx = obj.attributes().layerIndex;
+        let color = 0x88aacc;
+        try {
+          const layer = doc.layers().get(layerIdx);
+          if(layer){
+            const c = layer.color;
+            color = (c.r<<16)|(c.g<<8)|c.b;
+          }
+        } catch(e){}
+
+        const mat = new THREE.MeshLambertMaterial({
+          color, side: THREE.DoubleSide,
+          transparent: true, opacity: 0.9
+        });
+        const mesh = new THREE.Mesh(threeGeo, mat);
+        // 이름 설정
+        try { mesh.name = obj.attributes().name || `Mesh_${i}`; } catch(e){}
+        scene3dm.add(mesh);
+      }
+    }
+
+    if(scene3dm.children.length === 0){
+      showLoading(false);
+      alert('3DM 파일에서 메쉬 오브젝트를 찾을 수 없습니다.\nRhino에서 메쉬로 변환(Mesh 명령) 후 저장해주세요.');
+      return;
+    }
+
+    // GLB와 동일한 onModelLoaded 구조로 래핑
+    onModelLoaded({ scene: scene3dm });
+  } catch(err){
+    showLoading(false);
+    console.error('3DM 로드 오류:', err);
+    alert('3DM 파일 로드 실패: '+err.message+'\n\nRhino에서 메쉬가 포함되어 있는지 확인해주세요.');
+  }
+}
+
+function onModelLoaded(gltf){
+  if(loadedModel){ scene.remove(loadedModel); }
+  clearAutoMarkers();
+
+  loadedModel=gltf.scene;
+
+  // ── 1) 원본 바운딩박스 계산 (geometry 이동 전)
+  const rawBox=new THREE.Box3().setFromObject(loadedModel);
+  const center=rawBox.getCenter(new THREE.Vector3());
+  const size=rawBox.getSize(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z);
+
+  // ── 2) geometry 자체를 원점으로 이동 (position 이동 X)
+  //    → setFromObject가 position 오프셋 없이 항상 정확한 좌표 반환
+  loadedModel.traverse(obj=>{
+    if(obj.isMesh && obj.geometry){
+      obj.geometry = obj.geometry.clone();
+      obj.geometry.translate(-center.x, -center.y, -center.z);
+      obj.castShadow    = true;
+      obj.receiveShadow = true;
+    }
+  });
+  loadedModel.position.set(0,0,0);
+  loadedModel.updateMatrixWorld(true);
+
+  // ── 3) scene add
+  scene.add(loadedModel);
+
+  // ── 4) 이동 후 바운딩박스 (원점 기준 확인용)
+  const box=new THREE.Box3().setFromObject(loadedModel);
+
+  // ── 5) 모델 스케일 저장 + 단위 추정
+  modelScale = maxDim;
+  estimateUnitScale(maxDim);
+
+  // ── 5-1) 그림자 카메라 범위를 모델 크기에 맞게 동적 설정
+  const shadowRange = maxDim * 1.5;
+  [dirLight, sunLight].forEach(light=>{
+    light.shadow.camera.left   = -shadowRange;
+    light.shadow.camera.right  =  shadowRange;
+    light.shadow.camera.top    =  shadowRange;
+    light.shadow.camera.bottom = -shadowRange;
+    light.shadow.camera.far    =  maxDim * 20;
+    light.shadow.camera.near   =  0.1;
+    light.shadow.camera.updateProjectionMatrix();
+    // 빛 위치도 모델 크기에 비례
+    const lp = maxDim * 1.2;
+    light.position.set(lp, lp * 1.5, lp * 0.8);
+  });
+
+  // ── 6) 카메라
+  camera.near=Math.max(0.001, maxDim*0.0001);
+  camera.far=maxDim*500;
+  camera.updateProjectionMatrix();
+  spherical.radius=maxDim*1.8;
+  spherical.theta=Math.PI/4;
+  spherical.phi=Math.PI/3;
+  target.set(0,0,0);
+  updateCamera();
+
+  // ── 7) 그리드
+  gridHelper.position.set(0, box.min.y, 0);
+  gridHelper.scale.setScalar(Math.max(1, maxDim/20));
+
+  // ── 8) 축 기준선 위치 및 길이 갱신 (지면 Y에 배치, 길이 = max(15, maxDim*0.4))
+  const axisLen = Math.max(15, maxDim * 0.4);
+  axisGroup.position.set(0, box.min.y + 0.02, 0);
+  axisLabelGroup.position.set(0, box.min.y + 0.02, 0);
+  axisTickLabelGroup.position.set(0, box.min.y + 0.02, 0);
+  updateAxisScale(axisLen);
+
+  document.getElementById('empty-state').style.display='none';
+  modelLoaded=true;
+  showLoading(false);
+
+  // ── 8) 분석: geometry 이동 완료 후 → 좌표 완벽 일치
+  // 원본 재질 스냅샷 저장 (렌더링 모드 복원용)
+  snapshotMaterials(loadedModel);
+  // 렌더링 모드 버튼 기본으로 초기화
+  currentRenderMode = 'none'; // 강제 재적용 허용
+  setRenderMode('default');
+
+  analyzeModel(loadedModel, size, maxDim);
+}
+// ── 이름 기반 키워드 매핑 ──────────────────────────────────────────────────────
+// ════════════════════════════════════════════════════════════════════════════
+// 산업안전보건기준에 관한 규칙 기반 추락위험 판단 엔진 (Engineering-grade)
+// 참조: 산안법 §13(안전난간), §26(작업발판), §42(추락방지), §43(낙하물방지)
+// ════════════════════════════════════════════════════════════════════════════
+
+// ── 단위 환산 ────────────────────────────────────────────────────────────────
+let modelUnitPerMeter = 1.0;
+
+function estimateUnitScale(maxDim){
+  if(maxDim >= 500)      modelUnitPerMeter = 1000; // mm
+  else if(maxDim >= 50)  modelUnitPerMeter = 100;  // cm
+  else                   modelUnitPerMeter = 1;    // m
+  console.log(`[단위] maxDim=${maxDim.toFixed(1)} → 1unit=${(1/modelUnitPerMeter).toFixed(4)}m`);
+}
+
+function toM(v){ return Math.max(0, v) / modelUnitPerMeter; } // 모델 단위 → 미터
+function fromM(m){ return m * modelUnitPerMeter; }            // 미터 → 모델 단위
+
+// ── 1. 기본 높이 등급 (산안법) ──────────────────────────────────────────────
+// 10m↑: 초고위험(critical), 3m↑: 고위험(high), 2m↑: 중위험(mid), 2m↓: 주의(low)
+function fallLevel(y){
+  const h = toM(y);
+  if(h >= 10) return 'critical';
+  if(h >= 3)  return 'high';
+  if(h >= 2)  return 'mid';
+  return 'low';
+}
+
+// critical을 UI에서 high로 매핑 (3단계 표시 유지, 설명은 별도)
+function uiLevel(lvl){ return lvl === 'critical' ? 'high' : lvl; }
+
+function fallHeightLabel(y){
+  const h = toM(y);
+  return `${h.toFixed(1)}m`;
+}
+
+function fallLawDesc(level){
+  if(level==='critical') return '산안법 §42 · 안전대+추락방지시스템 의무 (10m↑) ⚠초고위험';
+  if(level==='high')     return '산안법 §42 · 안전망 설치 의무 (3m↑)';
+  if(level==='mid')      return '산안법 §13 · 안전난간 설치 의무 (2m↑)';
+  return '작업발판 설치 권고 (2m↓)';
+}
+
+// ── 2. 개구부 위험 판단 (산안법 §42) ────────────────────────────────────────
+// 20cm 이상 개구부 → 위험, 높이와 결합해 최종 등급 결정
+function openingRiskLevel(gapSizeM, heightM){
+  if(gapSizeM < 0.2) return null; // 20cm 미만 → 무시
+  const hLv = (heightM>=10)?'critical':(heightM>=3)?'high':(heightM>=2)?'mid':'low';
+  // 개구부 + 높이 복합: 개구부가 있으면 한 단계 상향
+  if(hLv==='mid') return 'high';
+  return hLv;
+}
+
+function openingDesc(gapSizeM, heightM){
+  const lv = openingRiskLevel(gapSizeM, heightM);
+  const lawNote = fallLawDesc(lv);
+  return `지면 ${heightM.toFixed(1)}m / 개구 ${(gapSizeM*100).toFixed(0)}cm\n개구부+높이 복합위험 → ${lawNote}`;
+}
+
+// ── 3. 가장자리 위험 판단 (산안법 §13) ──────────────────────────────────────
+// 2m 이상 + 난간 없음 → 위험
+function edgeRiskLevel(heightM, hasGuardrail){
+  if(heightM < 2) return 'low';
+  if(hasGuardrail) return 'low'; // 난간 있으면 저위험
+  const base = (heightM>=10)?'critical':(heightM>=3)?'high':'mid';
+  return base;
+}
+
+// ── 4. 작업발판 폭 위험 (산안법 §26) ────────────────────────────────────────
+// 40cm 미만 → 위험, 60cm 미만 → 주의
+function platformRiskLevel(widthM){
+  if(widthM < 0.4) return 'high';   // 40cm 미만: 심각
+  if(widthM < 0.6) return 'mid';    // 60cm 미만: 주의
+  return 'low';
+}
+
+// ── 5. 낙하물 위험 (산안법 §43) ─────────────────────────────────────────────
+function fallingObjectRisk(heightM){ return heightM >= 2; }
+
+// ── 6. 위험도 점수 모델 (Risk Score) ────────────────────────────────────────
+// 논문 수준 복합 점수: 0~100점, 점수 → 등급 매핑
+function calcRiskScore(params){
+  // params: { heightM, isOpening, gapSizeM, isEdge, hasGuardrail, platformWidthM, isScaffold }
+  const { heightM=0, isOpening=false, gapSizeM=0, isEdge=false,
+          hasGuardrail=false, platformWidthM=99, isScaffold=false } = params;
+
+  let score = 0;
+
+  // 높이 가중치 (최대 40점)
+  if(heightM >= 10)      score += 40;
+  else if(heightM >= 3)  score += 30;
+  else if(heightM >= 2)  score += 20;
+  else                   score += heightM * 5;
+
+  // 개구부 가중치 (최대 25점)
+  if(isOpening){
+    if(gapSizeM >= 1.0)      score += 25;
+    else if(gapSizeM >= 0.5) score += 18;
+    else if(gapSizeM >= 0.2) score += 12;
+  }
+
+  // 가장자리 가중치 (최대 20점)
+  if(isEdge) score += (heightM >= 3) ? 20 : (heightM >= 2) ? 15 : 5;
+
+  // 안전시설 감점 (최대 -15점)
+  if(hasGuardrail) score -= 15;
+
+  // 발판폭 가중치 (최대 10점)
+  if(platformWidthM < 0.4) score += 10;
+  else if(platformWidthM < 0.6) score += 5;
+
+  // 비계 추가 (5점)
+  if(isScaffold) score += 5;
+
+  score = Math.max(0, Math.min(100, score));
+  return score;
+}
+
+function scoreToLevel(score){
+  if(score >= 70) return 'critical';
+  if(score >= 50) return 'high';
+  if(score >= 30) return 'mid';
+  return 'low';
+}
+
+// ── 7. 이름 키워드 매핑 ──────────────────────────────────────────────────────
+const NAME_RULES = [
+  // 개구부 (항상 높이와 결합해 재판정)
+  { keywords:['개구부','opening','hole','void','pit','트렌치','trench'],
+    type:'슬래브 개구부', baseLevel:'high', isOpening:true,
+    desc:'개구부 감지 - 추락 직접 위험' },
+  // 계단/승강기
+  { keywords:['계단','stair','staircase','step','계단실','stairwell'],
+    type:'계단실', baseLevel:'high', isEdge:true,
+    desc:'계단/계단실 - 수직 추락 위험' },
+  { keywords:['엘리베이터','elevator','lift','승강기','e/v'],
+    type:'계단실', baseLevel:'critical', isOpening:true,
+    desc:'승강기 피트 - 초고위험 개구부' },
+  // 슬래브/바닥
+  { keywords:['슬래브','slab','floor','바닥','플로어','deck'],
+    type:'슬래브 가장자리', baseLevel:'mid', isEdge:true,
+    desc:'슬래브 부재 - 가장자리 추락 위험' },
+  // 비계/발판
+  { keywords:['비계','scaffold','scaffolding','외부비계'],
+    type:'외부 비계', baseLevel:'mid', isScaffold:true,
+    desc:'외부 비계 - §26 발판폭 확인 필요' },
+  { keywords:['발판','catwalk','walkway','통로','working platform'],
+    type:'외부 비계', baseLevel:'mid', isScaffold:true,
+    desc:'작업 발판 - §26 40cm 이상 확인' },
+  // 캔틸레버/돌출
+  { keywords:['캔틸레버','cantilever','돌출','overhang'],
+    type:'슬래브 가장자리', baseLevel:'high', isEdge:true,
+    desc:'돌출 부재 - 가장자리 복합위험' },
+  // 보/기둥 (저위험)
+  { keywords:['보','beam','girder','거더','girder'],
+    type:'가장자리 작업', baseLevel:'low', isEdge:true,
+    desc:'보 부재 - 작업 시 추락 주의' },
+  { keywords:['기둥','column','pillar','col','post'],
+    type:'가장자리 작업', baseLevel:'low',
+    desc:'기둥 주변 - 작업 시 주의' },
+  // 난간/파라펫 (안전시설 - 저위험 처리)
+  { keywords:['파라펫','parapet','난간','railing','handrail','guardrail','fence'],
+    type:'가장자리 작업', baseLevel:'low', hasGuardrail:true,
+    desc:'난간/파라펫 존재 - 안전시설 확인' },
+  // 옥상/발코니
+  { keywords:['옥상','roof','rooftop','발코니','balcony','테라스','terrace'],
+    type:'슬래브 가장자리', baseLevel:'high', isEdge:true,
+    desc:'옥상/발코니 - 가장자리 추락 위험' },
+];
+
+function matchNameRule(name){
+  if(!name) return null;
+  const lower = name.toLowerCase();
+  for(const rule of NAME_RULES){
+    if(rule.keywords.some(k => lower.includes(k.toLowerCase()))) return rule;
+  }
+  return null;
+}
+
+// ── 8. 종합 위험 평가 함수 (evaluateFallRisk) ───────────────────────────────
+function evaluateFallRisk(params){
+  const { heightM, isOpening=false, gapSizeM=0, isEdge=false,
+          hasGuardrail=false, platformWidthM=99, isScaffold=false,
+          baseLevel='low' } = params;
+
+  // 점수 기반 등급
+  const score = calcRiskScore(params);
+  const scoreLv = scoreToLevel(score);
+
+  // 개구부 복합 등급
+  let openLv = null;
+  if(isOpening) openLv = openingRiskLevel(gapSizeM || fromM(0.5)/modelUnitPerMeter, heightM);
+
+  // 가장자리 등급
+  const edgeLv = edgeRiskLevel(heightM, hasGuardrail);
+
+  // 최종: 점수 / 개구부 / 가장자리 / 기본 중 가장 높은 것
+  const RANK = { low:0, mid:1, high:2, critical:3 };
+  const candidates = [scoreLv, openLv, edgeLv, baseLevel].filter(Boolean);
+  const finalLv = candidates.reduce((a,b) => RANK[a]>=RANK[b] ? a : b, 'low');
+
+  const lawNote = fallLawDesc(finalLv);
+  const scoreNote = `위험점수 ${score}점`;
+  const heightNote = `지면 ${heightM.toFixed(1)}m`;
+
+  const conditions = [];
+  if(isOpening)   conditions.push(`개구부 ${gapSizeM>0?(gapSizeM*100).toFixed(0)+'cm':'감지'}`);
+  if(isEdge)      conditions.push('가장자리');
+  if(isScaffold)  conditions.push('비계');
+  if(hasGuardrail) conditions.push('난간있음(감점)');
+  if(platformWidthM < 0.6) conditions.push(`발판폭 ${(platformWidthM*100).toFixed(0)}cm`);
+
+  const condNote = conditions.length ? `[${conditions.join(' / ')}]` : '';
+
+  return {
+    level: finalLv,
+    uiLevel: uiLevel(finalLv),
+    score,
+    desc: `${heightNote} / ${scoreNote}\n${condNote}\n${lawNote}`,
+    lawNote,
+  };
+}
+
+// ─── 자동 분석 ────────────────────────────────────────────────────────────────
+let autoMarkerMeshes=[];
+
+function clearAutoMarkers(){
+  autoMarkerMeshes.forEach(o=>scene.remove(o));
+  autoMarkerMeshes=[];
+  markers=markers.filter(m=>!m.auto);
+  markerObjects=markerObjects.filter(mo=>{
+    if(mo.auto){ [mo.sphere,mo.ring,mo.stem,mo.beam].forEach(o=>scene.remove(o)); return false; }
+    return true;
+  });
+  renderMarkerList(); updateStats();
+}
+
+function analyzeModel(model, size, maxDim){
+  const ms = modelScale;
+  const autoFound = [];
+
+  // ════════════════════════════════════════════════════════
+  // PASS 1: 이름 기반 분석 + evaluateFallRisk 복합 판정
+  // ════════════════════════════════════════════════════════
+  let nameHits = 0;
+  model.traverse(obj=>{
+    if(!obj.isMesh) return;
+    const names = [obj.name,
+      obj.parent&&obj.parent.name,
+      obj.parent&&obj.parent.parent&&obj.parent.parent.name
+    ].filter(Boolean);
+
+    for(const n of names){
+      const rule = matchNameRule(n);
+      if(!rule) continue;
+
+      const b = new THREE.Box3().setFromObject(obj);
+      const c = b.getCenter(new THREE.Vector3());
+      const heightM = toM(c.y);
+      const widthM  = Math.min(toM(b.max.x-b.min.x), toM(b.max.z-b.min.z));
+
+      const eval_ = evaluateFallRisk({
+        heightM,
+        isOpening:   !!rule.isOpening,
+        gapSizeM:    rule.isOpening ? Math.max(toM(b.max.x-b.min.x), toM(b.max.z-b.min.z)) : 0,
+        isEdge:      !!rule.isEdge,
+        hasGuardrail:!!rule.hasGuardrail,
+        platformWidthM: rule.isScaffold ? widthM : 99,
+        isScaffold:  !!rule.isScaffold,
+        baseLevel:   rule.baseLevel,
+      });
+
+      autoFound.push({
+        name: `${n} [이름감지]`,
+        type: rule.type,
+        level: eval_.uiLevel,
+        score: eval_.score,
+        desc: `${rule.desc}\n${eval_.desc}`,
+        pos: c, auto:true, source:'name'
+      });
+      nameHits++;
+      break;
+    }
+  });
+  console.log(`[분석] PASS1 이름기반: ${nameHits}개`);
+
+  // ════════════════════════════════════════════════════════
+  // PASS 2: 기하학 기반 분석
+  // ════════════════════════════════════════════════════════
+  const meshes = [];
+  model.traverse(obj=>{ if(obj.isMesh) meshes.push(obj); });
+
+  const boxes = meshes.map(m=>{
+    const b = new THREE.Box3().setFromObject(m);
+    const sx=b.max.x-b.min.x, sy=b.max.y-b.min.y, sz=b.max.z-b.min.z;
+    return { mesh:m, b,
+      cx:(b.min.x+b.max.x)/2, cy:(b.min.y+b.max.y)/2, cz:(b.min.z+b.max.z)/2,
+      sx, sy, sz, name:m.name||'' };
+  });
+
+  const allBox  = new THREE.Box3().setFromObject(model);
+  const totalH  = allBox.max.y - allBox.min.y;
+
+  // 비례 임계값
+  const T = {
+    flat:      ms*0.018,
+    minSpan:   ms*0.04,
+    gap:       ms*0.025,
+    stairRatio:1.8,
+    edgePad:   ms*0.035,
+    minGapM:   0.20,        // 개구부 최소 20cm
+    minPlatformM: 0.40,     // 발판 최소 40cm
+  };
+
+  // 난간 후보 이름 감지
+  const guardrailNames = ['railing','handrail','guardrail','parapet','난간','파라펫','fence'];
+  const guardrailBoxes = boxes.filter(b=>
+    guardrailNames.some(g=>b.name.toLowerCase().includes(g))
+  );
+  function hasNearbyGuardrail(x, y, z, radius){
+    return guardrailBoxes.some(g=>
+      Math.abs(g.cx-x)<radius && Math.abs(g.cy-y)<radius*2 && Math.abs(g.cz-z)<radius
+    );
+  }
+
+  // 슬래브 후보 (얇고 넓은 수평 부재)
+  const slabs = boxes.filter(m=> m.sy<T.flat && m.sx>T.minSpan && m.sz>T.minSpan);
+
+  // 층별 그룹화
+  const yBin = T.flat*3;
+  const floorLevels = {};
+  slabs.forEach(s=>{
+    const k = Math.round(s.cy/yBin);
+    if(!floorLevels[k]) floorLevels[k]=[];
+    floorLevels[k].push(s);
+  });
+
+  let geoHits = 0;
+
+  Object.entries(floorLevels).forEach(([,grp])=>{
+    if(!grp.length) return;
+    let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,sumY=0;
+    grp.forEach(s=>{
+      minX=Math.min(minX,s.b.min.x); maxX=Math.max(maxX,s.b.max.x);
+      minZ=Math.min(minZ,s.b.min.z); maxZ=Math.max(maxZ,s.b.max.z);
+      sumY+=s.cy;
+    });
+    const avgY = sumY/grp.length;
+    const fW=maxX-minX, fD=maxZ-minZ;
+    if(fW<T.minSpan*2||fD<T.minSpan*2) return;
+
+    const ey = avgY + ms*0.008;
+    const heightM = toM(ey);
+    const searchR = ms*0.15;
+
+    // ── 가장자리 4방향
+    [
+      [minX+T.edgePad, ey, (minZ+maxZ)/2],
+      [maxX-T.edgePad, ey, (minZ+maxZ)/2],
+      [(minX+maxX)/2,  ey, minZ+T.edgePad],
+      [(minX+maxX)/2,  ey, maxZ-T.edgePad],
+    ].forEach(([x,y,z])=>{
+      const gr = hasNearbyGuardrail(x,y,z,searchR);
+      const eval_ = evaluateFallRisk({
+        heightM, isEdge:true, hasGuardrail:gr,
+      });
+      autoFound.push({
+        name:'슬래브 가장자리 [형태감지]', type:'슬래브 가장자리',
+        level:eval_.uiLevel, score:eval_.score,
+        desc:`슬래브 가장자리${gr?'(난간감지)':''}\n${eval_.desc}`,
+        pos:new THREE.Vector3(x,y,z), auto:true, source:'geo'
+      });
+      geoHits++;
+    });
+
+    // ── 개구부: X방향 Gap
+    grp.slice().sort((a,b)=>a.cx-b.cx).forEach((s,i,arr)=>{
+      if(i===arr.length-1) return;
+      const gap = arr[i+1].b.min.x - s.b.max.x;
+      const gapM = toM(gap);
+      if(gapM < T.minGapM || gap > fW*0.5) return;
+      const gx=(s.b.max.x+arr[i+1].b.min.x)/2;
+      const gz=(s.cz+arr[i+1].cz)/2;
+      const eval_ = evaluateFallRisk({
+        heightM, isOpening:true, gapSizeM:gapM, isEdge:false,
+      });
+      autoFound.push({
+        name:'슬래브 개구부 [형태감지]', type:'슬래브 개구부',
+        level:eval_.uiLevel, score:eval_.score,
+        desc:`X방향 개구부 ${(gapM*100).toFixed(0)}cm\n${eval_.desc}`,
+        pos:new THREE.Vector3(gx,ey,gz), auto:true, source:'geo'
+      });
+      geoHits++;
+    });
+
+    // ── 개구부: Z방향 Gap
+    grp.slice().sort((a,b)=>a.cz-b.cz).forEach((s,i,arr)=>{
+      if(i===arr.length-1) return;
+      const gap = arr[i+1].b.min.z - s.b.max.z;
+      const gapM = toM(gap);
+      if(gapM < T.minGapM || gap > fD*0.5) return;
+      const gx=(s.cx+arr[i+1].cx)/2;
+      const gz=(s.b.max.z+arr[i+1].b.min.z)/2;
+      const eval_ = evaluateFallRisk({
+        heightM, isOpening:true, gapSizeM:gapM, isEdge:false,
+      });
+      autoFound.push({
+        name:'슬래브 개구부 [형태감지]', type:'슬래브 개구부',
+        level:eval_.uiLevel, score:eval_.score,
+        desc:`Z방향 개구부 ${(gapM*100).toFixed(0)}cm\n${eval_.desc}`,
+        pos:new THREE.Vector3(gx,ey,gz), auto:true, source:'geo'
+      });
+      geoHits++;
+    });
+  });
+
+  // ── 계단 후보 클러스터
+  const verts = boxes.filter(m=>
+    m.sy>T.minSpan && m.sy/Math.max(m.sx,m.sz)>T.stairRatio
+  );
+  const sClusters = [];
+  verts.forEach(v=>{
+    const cl = sClusters.find(c=>Math.abs(c.cx-v.cx)<ms*0.25&&Math.abs(c.cz-v.cz)<ms*0.25);
+    if(cl){ cl.count++; cl.maxH=Math.max(cl.maxH,v.sy); }
+    else sClusters.push({cx:v.cx,cy:v.cy,cz:v.cz,count:1,maxH:v.sy});
+  });
+  sClusters.filter(c=>c.count>=3).forEach(c=>{
+    const heightM = toM(c.cy);
+    const eval_ = evaluateFallRisk({ heightM, isEdge:true });
+    autoFound.push({
+      name:'계단실 [형태감지]', type:'계단실',
+      level:eval_.uiLevel, score:eval_.score,
+      desc:`수직높이 ${fallHeightLabel(c.cy)} / ${c.count}개 부재\n${eval_.desc}`,
+      pos:new THREE.Vector3(c.cx,c.cy,c.cz), auto:true, source:'geo'
+    });
+    geoHits++;
+  });
+
+  // ── 외벽 가장자리 (상단 40%)
+  const topThresh = allBox.min.y + totalH*0.6;
+  boxes.filter(m=>
+    m.cy>topThresh && m.sy>ms*0.05 &&
+    (m.cx<allBox.min.x+ms*0.1 || m.cx>allBox.max.x-ms*0.1 ||
+     m.cz<allBox.min.z+ms*0.1 || m.cz>allBox.max.z-ms*0.1)
+  ).forEach(m=>{
+    const heightM = toM(m.cy);
+    const gr = hasNearbyGuardrail(m.cx,m.cy,m.cz, ms*0.2);
+    const eval_ = evaluateFallRisk({ heightM, isEdge:true, hasGuardrail:gr });
+    autoFound.push({
+      name:'외벽 가장자리 [형태감지]', type:'슬래브 가장자리',
+      level:eval_.uiLevel, score:eval_.score,
+      desc:`외벽 상단부${gr?'(난간감지)':''}\n${eval_.desc}`,
+      pos:new THREE.Vector3(m.cx,m.cy,m.cz), auto:true, source:'geo'
+    });
+    geoHits++;
+  });
+
+  // ── 얇은 수평 부재 (작업발판 후보, 40cm 미만)
+  const platforms = boxes.filter(m=>
+    m.sy < T.flat &&
+    m.sx > fromM(0.1) && m.sz > fromM(0.1) &&
+    Math.min(toM(m.sx), toM(m.sz)) < 0.6 && // 60cm 미만
+    !slabs.includes(m)
+  );
+  platforms.forEach(m=>{
+    const heightM = toM(m.cy);
+    if(heightM < 0.5) return;
+    const widthM = Math.min(toM(m.sx), toM(m.sz));
+    const eval_ = evaluateFallRisk({ heightM, isScaffold:true, platformWidthM:widthM });
+    autoFound.push({
+      name:'좁은 작업발판 [형태감지]', type:'외부 비계',
+      level:eval_.uiLevel, score:eval_.score,
+      desc:`발판폭 ${(widthM*100).toFixed(0)}cm (기준 40cm)\n${eval_.desc}`,
+      pos:new THREE.Vector3(m.cx,m.cy,m.cz), auto:true, source:'geo'
+    });
+    geoHits++;
+  });
+
+  console.log(`[분석] PASS2 기하학: ${geoHits}개`);
+
+  // ════════════════════════════════════════════════════════
+  // 통합: 이름기반 우선, 거리 기반 중복 제거
+  // ════════════════════════════════════════════════════════
+  const RANK = { low:0, mid:1, high:2, critical:2 };
+  const minDist = ms*0.07;
+  const allFound = [...autoFound];
+  allFound.sort((a,b)=>(a.source==='name'?0:1)-(b.source==='name'?0:1));
+
+  const filtered = [];
+  allFound.forEach(a=>{
+    if(!filtered.some(b=>a.pos.distanceTo(b.pos)<minDist)){
+      filtered.push(a);
+    }
+  });
+
+  filtered.forEach(d=>addMarker(d));
+  console.log(`[분석] 최종 등록: ${filtered.length}개`);
+  showAnalysisSummary(filtered);
+}
+
+function showAnalysisSummary(results){
+  const high     = results.filter(r=>r.level==='high').length;
+  const mid      = results.filter(r=>r.level==='mid').length;
+  const low      = results.filter(r=>r.level==='low').length;
+  const nameCnt  = results.filter(r=>r.source==='name').length;
+  const geoCnt   = results.filter(r=>r.source==='geo').length;
+  const avgScore = results.length
+    ? (results.reduce((s,r)=>s+(r.score||0),0)/results.length).toFixed(0)
+    : 0;
+  const el = document.getElementById('model-name');
+  if(results.length>0){
+    el.innerHTML=`<span style="color:#4caf7d">✓ 분석완료</span> 고위험:${high} 중위험:${mid} 주의:${low}`
+      +`<br><span style="font-size:9px;color:#5a7080">이름:${nameCnt} 형태:${geoCnt} · 평균점수 ${avgScore}점</span>`;
+  } else {
+    el.innerHTML=`<span style="color:#f5a623">⚠ 자동감지 없음</span><br><span style="font-size:9px;color:#5a7080">수동 마커 추가 가능</span>`;
+  }
+}
+
+
+function showLoading(v){
+  document.getElementById('loading').classList.toggle('show',v);
+}
+
+// ─── ADD MODE ─────────────────────────────────────────────────────────────────
+function toggleAddMode(){
+  if(!modelLoaded){ alert('먼저 GLB 파일을 업로드해주세요.'); return; }
+  addMode=!addMode;
+  const btn=document.getElementById('add-marker-btn');
+  document.getElementById('add-btn-label').textContent=addMode?'배치 모드 종료':'마커 추가 모드';
+  document.getElementById('cursor-hint').classList.toggle('show',addMode);
+  btn.classList.toggle('active',addMode);
+  canvas.style.cursor=addMode?'crosshair':'default';
+}
+
+function selectRiskType(btn){
+  document.querySelectorAll('.risk-type-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedRiskType=btn.dataset.type;
+  selectedRiskLevel=btn.dataset.level;
+  const sel=document.getElementById('m-type');
+  for(let o of sel.options){ if(o.value===selectedRiskType){sel.value=selectedRiskType;break;} }
+}
+
+// ─── RAYCASTING ───────────────────────────────────────────────────────────────
+const raycaster=new THREE.Raycaster();
+const mouseNDC=new THREE.Vector2();
+
+canvas.addEventListener('click', e=>{
+  if(!addMode||!modelLoaded){ return; }
+  const rect=canvas.getBoundingClientRect();
+  mouseNDC.x=((e.clientX-rect.left)/rect.width)*2-1;
+  mouseNDC.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouseNDC,camera);
+  const hits=raycaster.intersectObjects([loadedModel],true);
+  if(hits.length>0) pendingPosition=hits[0].point.clone();
+  else{
+    const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+    const pt=new THREE.Vector3();
+    raycaster.ray.intersectPlane(plane,pt);
+    pendingPosition=pt;
+  }
+  openModal();
+});
+
+function checkMarkerHover(e){
+  if(!canvas) return;
+  const rect=canvas.getBoundingClientRect();
+  mouseNDC.x=((e.clientX-rect.left)/rect.width)*2-1;
+  mouseNDC.y=-((e.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(mouseNDC,camera);
+  const spheres=markerObjects.map(m=>m.sphere);
+  const hits=raycaster.intersectObjects(spheres,false);
+  const tooltip=document.getElementById('marker-tooltip');
+  if(hits.length>0){
+    const idx=spheres.indexOf(hits[0].object);
+    const mk=markers[idx];
+    document.getElementById('tt-name').textContent=mk.name;
+    const badge=document.getElementById('tt-badge');
+    badge.textContent=LEVEL_LABEL[mk.level];
+    badge.style.background=LEVEL_CSS[mk.level]+'33';
+    badge.style.color=LEVEL_CSS[mk.level];
+    badge.style.border='1px solid '+LEVEL_CSS[mk.level]+'55';
+    document.getElementById('tt-type').textContent='유형: '+mk.type;
+    const scoreHtml = mk.score!=null
+      ? `<div style="margin-top:5px;font-size:9.5px;font-family:'IBM Plex Mono',monospace;color:#8090a0">위험점수: <span style="color:${mk.score>=70?'#e04040':mk.score>=50?'#c07020':mk.score>=30?'#40a060':'#8090a0'};font-weight:600">${mk.score}점</span></div>`
+      : '';
+    document.getElementById('tt-desc').innerHTML=(mk.desc||'비고 없음').replace(/\n/g,'<br>')+scoreHtml;
+    tooltip.style.left=(e.clientX-rect.left+14)+'px';
+    tooltip.style.top=(e.clientY-rect.top-10)+'px';
+    tooltip.classList.add('show');
+    canvas.style.cursor='pointer';
+  } else {
+    tooltip.classList.remove('show');
+    if(!isPanning&&!isOrbiting) canvas.style.cursor=addMode?'crosshair':'default';
+  }
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function openModal(){
+  document.getElementById('m-name').value='';
+  document.getElementById('m-desc').value='';
+  document.getElementById('m-type').value=selectedRiskType;
+  document.getElementById('marker-modal').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('marker-modal').classList.remove('show');
+  pendingPosition=null;
+}
+function confirmMarker(){
+  const name=document.getElementById('m-name').value.trim();
+  if(!name){ alert('명칭을 입력해주세요.'); return; }
+  const sel=document.getElementById('m-type');
+  const type=sel.value;
+  const level=sel.options[sel.selectedIndex].dataset.level;
+  const desc=document.getElementById('m-desc').value.trim();
+  const pos=pendingPosition||new THREE.Vector3(0,1,0);
+  addMarker({name,type,level,desc,pos,auto:false});
+  closeModal();
+}
+
+// ─── MARKER CREATION (모델 크기에 비례) ──────────────────────────────────────
+function addMarker(data){
+  markers.push(data);
+  const color=LEVEL_COLORS[data.level];
+  const s=modelScale>0 ? modelScale*0.012 : 0.18; // 마커 크기 비례
+
+  const sGeo=new THREE.SphereGeometry(s,16,16);
+  const sMat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.7,roughness:0.3,metalness:0.1});
+  const sphere=new THREE.Mesh(sGeo,sMat);
+  sphere.position.copy(data.pos); sphere.position.y+=s;
+  scene.add(sphere);
+
+  const rGeo=new THREE.RingGeometry(s*1.6, s*2.4, 32);
+  const rMat=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity:0.5});
+  const ring=new THREE.Mesh(rGeo,rMat);
+  ring.rotation.x=-Math.PI/2;
+  ring.position.copy(data.pos); ring.position.y+=s*0.1;
+  scene.add(ring);
+
+  const stGeo=new THREE.CylinderGeometry(s*0.15,s*0.15,s*2,8);
+  const stMat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.3});
+  const stem=new THREE.Mesh(stGeo,stMat);
+  stem.position.copy(data.pos); stem.position.y+=s;
+  scene.add(stem);
+
+  const beamGeo=new THREE.CylinderGeometry(s*0.25,0.001,s*12,8,1,true);
+  const beamMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.1,side:THREE.BackSide});
+  const beam=new THREE.Mesh(beamGeo,beamMat);
+  beam.position.copy(data.pos); beam.position.y+=s*7;
+  scene.add(beam);
+
+  markerObjects.push({sphere,ring,stem,beam,baseY:sphere.position.y,auto:data.auto||false});
+  renderMarkerList();
+  updateStats();
+}
+
+function removeMarker(idx){
+  const mo=markerObjects[idx];
+  [mo.sphere,mo.ring,mo.stem,mo.beam].forEach(o=>scene.remove(o));
+  markers.splice(idx,1);
+  markerObjects.splice(idx,1);
+  renderMarkerList();
+  updateStats();
+}
+
+// ─── MARKER LIST UI ───────────────────────────────────────────────────────────
+function renderMarkerList(){
+  const list=document.getElementById('marker-list');
+  if(markers.length===0){
+    list.innerHTML='<div class="no-markers">등록된 위험요소 없음</div>';
+    return;
+  }
+  list.innerHTML=markers.map((m,i)=>`
+    <div class="marker-item" onclick="focusMarker(${i})" id="mi-${i}">
+      <div class="risk-dot" style="background:${LEVEL_CSS[m.level]};width:10px;height:10px;border-radius:50%;flex-shrink:0"></div>
+      <div class="marker-item-info">
+        <div class="marker-item-name">${m.name}</div>
+        <div class="marker-item-type">${m.type}${m.auto?' <span style=\"font-size:9px;color:#3a6\">[자동]</span>':''}</div>
+      </div>
+      <button class="marker-del" onclick="event.stopPropagation();removeMarker(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function focusMarker(idx){
+  document.querySelectorAll('.marker-item').forEach(el=>el.classList.remove('focused'));
+  const el=document.getElementById('mi-'+idx);
+  if(el) el.classList.add('focused');
+  target.copy(markers[idx].pos);
+  updateCamera();
+}
+
+function updateStats(){
+  const h=markers.filter(m=>m.level==='high').length;
+  const mi=markers.filter(m=>m.level==='mid').length;
+  const l=markers.filter(m=>m.level==='low').length;
+  document.getElementById('stat-high').textContent=h;
+  document.getElementById('stat-mid').textContent=mi;
+  document.getElementById('stat-low').textContent=l;
+  document.getElementById('stat-total').textContent=markers.length;
+}
+
+// ─── 보고서 생성 ──────────────────────────────────────────────────────────────
+function generateReport(){
+  if(markers.length===0){ alert('등록된 위험요소가 없습니다.\nBIM 모델을 업로드하거나 마커를 추가해주세요.'); return; }
+
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일`;
+  const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const modelName = document.getElementById('model-name').textContent || '—';
+
+  const high = markers.filter(m=>m.level==='high');
+  const mid  = markers.filter(m=>m.level==='mid');
+  const low  = markers.filter(m=>m.level==='low');
+
+  const LEVEL_KO = { high:'고위험', mid:'중위험', low:'저위험' };
+  const LEVEL_COLOR = { high:'#c8392b', mid:'#c97d20', low:'#2e8b57' };
+  const LEVEL_BG    = { high:'#fff0ee', mid:'#fff8ee', low:'#eefaf3' };
+  const LAW_DESC    = {
+    high: '산업안전보건기준에 관한 규칙 제42조 — 안전망 설치 의무 (3m 이상)',
+    mid:  '산업안전보건기준에 관한 규칙 제13조 — 안전난간 설치 의무 (2m 이상)',
+    low:  '산업안전보건기준에 관한 규칙 — 작업발판 설치 권고 (2m 미만)',
+  };
+
+  // 위험요소 행 생성
+  const rows = markers.map((m, i) => {
+    const pos = m.pos;
+    const heightM = (pos.y / (typeof modelUnitPerMeter !== 'undefined' ? modelUnitPerMeter : 1)).toFixed(1);
+    const descClean = (m.desc||'').replace(/\\n/g,'<br>');
+    const scoreVal = m.score != null ? m.score : '—';
+    const scoreColor = m.score>=70?'#c8392b':m.score>=50?'#c97d20':m.score>=30?'#2e8b57':'#888';
+    return `
+      <tr style="border-bottom:1px solid #e8edf2;">
+        <td style="padding:9px 10px;text-align:center;font-size:11px;color:#666;font-family:monospace">${String(i+1).padStart(2,'0')}</td>
+        <td style="padding:9px 10px;">
+          <span style="display:inline-block;padding:2px 8px;border-radius:2px;font-size:10px;font-weight:700;background:${LEVEL_BG[m.level]};color:${LEVEL_COLOR[m.level]};border:1px solid ${LEVEL_COLOR[m.level]}44">${LEVEL_KO[m.level]}</span>
+        </td>
+        <td style="padding:9px 10px;font-size:12px;font-weight:500;color:#1a2535">${m.name}</td>
+        <td style="padding:9px 10px;font-size:11.5px;color:#445">${m.type}</td>
+        <td style="padding:9px 10px;font-size:11px;color:#556;font-family:monospace">${heightM}m</td>
+        <td style="padding:9px 10px;text-align:center;font-size:13px;font-weight:700;color:${scoreColor};font-family:monospace">${scoreVal}</td>
+        <td style="padding:9px 10px;font-size:11px;color:#445;line-height:1.5">${descClean||'—'}</td>
+        <td style="padding:9px 10px;font-size:10px;color:#778">${m.auto?'[자동감지]':'[수동등록]'}</td>
+      </tr>`;
+  }).join('');
+
+  // 요약 통계 카드
+  const summaryCards = [
+    { label:'고위험', count:high.length, color:'#c8392b', bg:'#fff0ee', law:'§42 안전망' },
+    { label:'중위험', count:mid.length,  color:'#c97d20', bg:'#fff8ee', law:'§13 안전난간' },
+    { label:'저위험', count:low.length,  color:'#2e8b57', bg:'#eefaf3', law:'작업발판' },
+    { label:'전체',   count:markers.length, color:'#1e4d8c', bg:'#eef3fb', law:'위험요소 합계' },
+  ].map(c=>`
+    <div style="flex:1;padding:14px 16px;background:${c.bg};border:1px solid ${c.color}33;border-radius:4px;border-top:3px solid ${c.color}">
+      <div style="font-size:28px;font-weight:700;color:${c.color};font-family:monospace;line-height:1">${c.count}</div>
+      <div style="font-size:12px;font-weight:600;color:${c.color};margin-top:4px">${c.label}</div>
+      <div style="font-size:10px;color:#778;margin-top:2px">${c.law}</div>
+    </div>`).join('');
+
+  // 유형별 통계
+  const typeCount = {};
+  markers.forEach(m=>{ typeCount[m.type]=(typeCount[m.type]||0)+1; });
+  const typeRows = Object.entries(typeCount).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`
+    <tr style="border-bottom:1px solid #eef0f4">
+      <td style="padding:7px 12px;font-size:12px;color:#334">${t}</td>
+      <td style="padding:7px 12px;font-size:12px;font-weight:600;color:#1e4d8c;font-family:monospace">${c}건</td>
+      <td style="padding:7px 12px;">
+        <div style="height:8px;background:#e8edf2;border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${Math.round(c/markers.length*100)}%;background:#2563a8;border-radius:4px"></div>
+        </div>
+      </td>
+      <td style="padding:7px 12px;font-size:11px;color:#889;font-family:monospace">${Math.round(c/markers.length*100)}%</td>
+    </tr>`).join('');
+
+  // 법적 조치 요약
+  const legalRows = Object.entries({high,mid,low}).filter(([,arr])=>arr.length>0).map(([lv,arr])=>`
+    <tr style="border-bottom:1px solid #eef0f4">
+      <td style="padding:8px 12px">
+        <span style="display:inline-block;padding:3px 10px;border-radius:2px;font-size:11px;font-weight:700;background:${LEVEL_BG[lv]};color:${LEVEL_COLOR[lv]};border:1px solid ${LEVEL_COLOR[lv]}44">${LEVEL_KO[lv]}</span>
+      </td>
+      <td style="padding:8px 12px;font-size:12px;font-weight:600;color:#1e4d8c;font-family:monospace">${arr.length}개소</td>
+      <td style="padding:8px 12px;font-size:11px;color:#445;line-height:1.5">${LAW_DESC[lv]}</td>
+    </tr>`).join('');
+
+  const reportHTML = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<title>건설현장 추락위험 안전점검 보고서</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Noto Sans KR',sans-serif;color:#1a2535;background:#fff;font-size:13px;}
+  @media print{
+    body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .no-print{display:none!important;}
+    .page-break{page-break-before:always;}
+  }
+</style>
+</head>
+<body style="padding:0;margin:0;">
+
+<!-- 인쇄 버튼 -->
+<div class="no-print" style="position:fixed;top:16px;right:16px;z-index:999;display:flex;gap:8px;">
+  <button onclick="window.print()" style="padding:10px 22px;background:#1e4d8c;color:#fff;border:none;border-radius:3px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-weight:500;">🖨 인쇄 / PDF 저장</button>
+  <button onclick="window.close()" style="padding:10px 16px;background:#eee;color:#333;border:none;border-radius:3px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;">닫기</button>
+</div>
+
+<!-- 보고서 본문 -->
+<div style="max-width:900px;margin:0 auto;padding:48px 40px;">
+
+  <!-- 표지 헤더 -->
+  <div style="border-top:4px solid #1e4d8c;border-bottom:1px solid #cdd5df;padding:28px 0 24px;margin-bottom:32px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <div style="font-size:11px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:8px;">CONSTRUCTION SITE SAFETY INSPECTION REPORT</div>
+        <h1 style="font-size:22px;font-weight:700;color:#0d1e35;letter-spacing:-0.3px;line-height:1.3">건설현장 추락위험<br>안전점검 분석 보고서</h1>
+      </div>
+      <div style="text-align:right;">
+        <div style="display:inline-block;padding:6px 14px;background:#f0f4f8;border:1px solid #cdd5df;border-radius:2px;font-size:11px;color:#556;font-family:monospace;">
+          BIM SAFETY MANAGEMENT SYSTEM
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:#8090a0;">
+          작성일시: ${dateStr} ${timeStr}<br>
+          적용기준: 산업안전보건기준에 관한 규칙
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 기본 정보 -->
+  <div style="background:#f7f9fc;border:1px solid #dde3ec;border-radius:4px;padding:16px 20px;margin-bottom:28px;">
+    <div style="font-size:10px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:12px;">■ 기본 정보</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">분석 파일</div><div style="font-size:12.5px;font-weight:500;color:#1a2535;">${modelName}</div></div>
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">대상 공정</div><div style="font-size:12.5px;font-weight:500;color:#1a2535;">골조공사</div></div>
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">분석 방법</div><div style="font-size:12.5px;font-weight:500;color:#1a2535;">BIM 3D 자동/수동 분석</div></div>
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">지면 기준</div><div style="font-size:12.5px;font-weight:500;color:#1a2535;">Y = 0 (격자면)</div></div>
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">감지 위험요소</div><div style="font-size:12.5px;font-weight:600;color:#1e4d8c;">${markers.length}개소</div></div>
+      <div><div style="font-size:10px;color:#8090a0;margin-bottom:3px;">작성 시스템</div><div style="font-size:12.5px;font-weight:500;color:#1a2535;">BIM Safety Viewer v2.0</div></div>
+    </div>
+  </div>
+
+  <!-- 요약 통계 -->
+  <div style="margin-bottom:28px;">
+    <div style="font-size:10px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:12px;">■ 위험등급별 현황</div>
+    <div style="display:flex;gap:10px;">${summaryCards}</div>
+  </div>
+
+  <!-- 유형별 통계 -->
+  <div style="margin-bottom:28px;">
+    <div style="font-size:10px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:12px;">■ 위험요소 유형별 분포</div>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #dde3ec;border-radius:4px;overflow:hidden">
+      <thead>
+        <tr style="background:#f0f4f8;">
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">위험 유형</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">건수</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">비율</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">%</th>
+        </tr>
+      </thead>
+      <tbody>${typeRows}</tbody>
+    </table>
+  </div>
+
+  <!-- 법적 조치 요약 -->
+  <div style="margin-bottom:28px;">
+    <div style="font-size:10px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:12px;">■ 등급별 법적 조치 사항</div>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #dde3ec;overflow:hidden">
+      <thead>
+        <tr style="background:#f0f4f8;">
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">위험등급</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">개소수</th>
+          <th style="padding:9px 12px;text-align:left;font-size:11px;color:#556;font-weight:600;border-bottom:1px solid #dde3ec;">적용 법령 및 조치 의무</th>
+        </tr>
+      </thead>
+      <tbody>${legalRows}</tbody>
+    </table>
+  </div>
+
+  <!-- 위험요소 상세 목록 -->
+  <div class="page-break" style="margin-bottom:20px;">
+    <div style="font-size:10px;letter-spacing:2px;color:#8090a0;font-family:monospace;margin-bottom:12px;">■ 위험요소 상세 목록</div>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #dde3ec;">
+      <thead>
+        <tr style="background:#1e4d8c;">
+          <th style="padding:9px 10px;text-align:center;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">No.</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">등급</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">명칭</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">유형</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">높이</th>
+          <th style="padding:9px 10px;text-align:center;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">위험점수</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;border-right:1px solid #2563a8;">비고</th>
+          <th style="padding:9px 10px;text-align:left;font-size:10.5px;color:#fff;font-weight:500;">구분</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>
+
+  <!-- 종합 의견 -->
+  <div style="background:#fffbf0;border:1px solid #e8d8a0;border-left:3px solid #c97d20;border-radius:3px;padding:16px 20px;margin-bottom:28px;">
+    <div style="font-size:11px;font-weight:700;color:#7a5010;margin-bottom:8px;">⚠ 종합 안전 의견</div>
+    <div style="font-size:11.5px;color:#5a4010;line-height:1.8;">
+      본 분석 결과 총 <strong>${markers.length}개소</strong>의 추락 위험요소가 식별되었으며,
+      이 중 <strong style="color:#c8392b">${high.length}개소</strong>는 즉각적인 안전조치가 요구되는 고위험 구역입니다.<br>
+      골조공사 단계에서는 슬래브 개구부 및 가장자리 구간에 대한 안전난간·안전망 설치가 선행되어야 하며,
+      산업안전보건기준에 관한 규칙에 따라 3m 이상 작업구역에는 반드시 안전망을 설치하여야 합니다.
+    </div>
+  </div>
+
+  <!-- 서명란 -->
+  <div style="border:1px solid #dde3ec;border-radius:3px;overflow:hidden;margin-bottom:40px;">
+    <div style="background:#f0f4f8;padding:8px 16px;font-size:10px;letter-spacing:1.5px;color:#778;font-family:monospace;">■ 확인 서명</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid #dde3ec;">
+      ${['작성자','검토자','승인자'].map(r=>`
+        <div style="padding:16px;border-right:1px solid #dde3ec;">
+          <div style="font-size:11px;color:#8090a0;margin-bottom:28px;">${r}</div>
+          <div style="border-bottom:1px solid #cdd5df;height:1px;margin-bottom:6px;"></div>
+          <div style="font-size:10px;color:#aaa;">(서명)</div>
+        </div>`).join('')}
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <div style="border-top:1px solid #dde3ec;padding-top:14px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="font-size:10px;color:#aaa;font-family:monospace;">BIM Safety Management System · 산업안전보건기준에 관한 규칙 적용</div>
+    <div style="font-size:10px;color:#aaa;font-family:monospace;">${dateStr} 생성</div>
+  </div>
+
+</div>
+</body>
+</html>`;
+
+  // 새 창에서 열기
+  const win = window.open('', '_blank', 'width=960,height=900,scrollbars=yes');
+  win.document.write(reportHTML);
+  win.document.close();
+}
+
+// ─── VIEW PRESETS ─────────────────────────────────────────────────────────────
+function resetCamera(){
+  target.set(0,0,0);
+  spherical.theta=Math.PI/4; spherical.phi=Math.PI/3;
+  if(loadedModel){
+    const box=new THREE.Box3().setFromObject(loadedModel);
+    const size=box.getSize(new THREE.Vector3());
+    spherical.radius=Math.max(size.x,size.y,size.z)*1.8;
+  }
+  updateCamera();
+}
+function setView(type){
+  if(type==='top'){spherical.phi=0.15;spherical.theta=0;}
+  else if(type==='front'){spherical.phi=Math.PI/2;spherical.theta=0;}
+  else if(type==='side'){spherical.phi=Math.PI/2;spherical.theta=Math.PI/2;}
+  else if(type==='iso'){spherical.phi=Math.PI/3;spherical.theta=Math.PI/4;}
+  updateCamera();
+}
+
+// ─── 표시 제어 (격자 / 축 / 마커) ────────────────────────────────────────────
+let showGrid    = true;
+let showAxis    = true;
+let showMarkers = true;
+
+function toggleGrid(){
+  showGrid = !showGrid;
+  gridHelper.visible = showGrid;
+  const btn = document.getElementById('btn-grid');
+  btn.classList.toggle('on', showGrid);
+}
+
+function toggleAxis(){
+  showAxis = !showAxis;
+  axisGroup.visible       = showAxis;
+  axisLabelGroup.visible  = showAxis;
+  axisTickLabelGroup.visible = showAxis;
+  const btn = document.getElementById('btn-axis');
+  btn.classList.toggle('on', showAxis);
+}
+
+function toggleMarkers(){
+  showMarkers = !showMarkers;
+  markerObjects.forEach(mo=>{
+    [mo.sphere, mo.ring, mo.stem, mo.beam].forEach(o=>{ if(o) o.visible = showMarkers; });
+  });
+  const btn = document.getElementById('btn-markers');
+  btn.classList.toggle('on', showMarkers);
+}
+
+// ─── 렌더링 모드 ──────────────────────────────────────────────────────────────
+// default : 기본 Lambert 셰이딩
+// xray    : 전체 반투명 + 와이어프레임 오버레이
+// render  : 조명 강화 + 환경광 + MeshPhong
+let currentRenderMode = 'default';
+let xrayOverlayMeshes = [];
+
+// 원본 재질 저장소: WeakMap<mesh, material|material[]>
+const originalMaterials = new WeakMap();
+
+// 모델 로드 시 원본 재질 스냅샷 저장 (onModelLoaded 에서 호출)
+function snapshotMaterials(model){
+  model.traverse(obj=>{
+    if(!obj.isMesh || !obj.material) return;
+    // 배열이면 각각 clone, 단일이면 clone
+    if(Array.isArray(obj.material)){
+      originalMaterials.set(obj, obj.material.map(m=>m.clone()));
+    } else {
+      originalMaterials.set(obj, obj.material.clone());
+    }
+  });
+}
+
+function setRenderMode(mode){
+  if(!loadedModel) return;
+  if(currentRenderMode === mode) return;
+
+  // X-Ray 와이어프레임 오버레이 제거
+  xrayOverlayMeshes.forEach(m=>{ m.geometry.dispose(); scene.remove(m); });
+  xrayOverlayMeshes = [];
+
+  currentRenderMode = mode;
+  ['default','xray','render'].forEach(m=>{
+    document.getElementById('mode-'+m).classList.toggle('active', m===mode);
+  });
+
+  loadedModel.traverse(obj=>{
+    if(!obj.isMesh) return;
+
+    // 원본 재질 복원 (항상 원본 기준으로 작업)
+    const orig = originalMaterials.get(obj);
+    if(orig){
+      obj.material = Array.isArray(orig)
+        ? orig.map(m=>m.clone())
+        : orig.clone();
+    }
+    if(!obj.material) return;
+
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+
+    if(mode === 'default'){
+      // 원본 복원만으로 충분 - 조명만 조정
+      mats.forEach(mat=>{
+        mat.transparent = false;
+        mat.opacity     = 1.0;
+        mat.wireframe   = false;
+        mat.depthWrite  = true;
+        mat.needsUpdate = true;
+      });
+
+    } else if(mode === 'xray'){
+      mats.forEach(mat=>{
+        mat.transparent = true;
+        mat.opacity     = 0.15;
+        mat.depthWrite  = false;
+        mat.side        = THREE.DoubleSide;
+        mat.needsUpdate = true;
+      });
+      // 와이어프레임 오버레이 (별도 Mesh로 추가)
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x60c0ff, wireframe: true,
+        transparent: true, opacity: 0.4,
+        depthTest: true,
+      });
+      const wire = new THREE.Mesh(obj.geometry, wireMat);
+      wire.matrixAutoUpdate = false;
+      wire.matrix.copy(obj.matrixWorld);
+      scene.add(wire);
+      xrayOverlayMeshes.push(wire);
+
+
+    } else if(mode === 'render'){
+      // 재질 교체 없이 원본 재질 속성만 조정
+      // emissive 로 어두운 재질을 밝게 올리고, roughness/metalness 조정
+      mats.forEach(mat=>{
+        mat.transparent = false;
+        mat.opacity     = 1.0;
+        mat.depthWrite  = true;
+        mat.side        = THREE.DoubleSide;
+
+        // emissive 지원 여부 확인 (Standard/Phong/Lambert 모두 지원)
+        if('emissive' in mat){
+          // 원본 색상 기반으로 emissive 채워서 조명 없어도 최소 밝기 보장
+          const r = mat.color ? mat.color.r : 0.5;
+          const g = mat.color ? mat.color.g : 0.5;
+          const b = mat.color ? mat.color.b : 0.55;
+          const lum = 0.299*r + 0.587*g + 0.114*b;
+          // 어두울수록 emissive를 강하게
+          const ei = lum < 0.08 ? 0.30 : lum < 0.2 ? 0.15 : lum < 0.4 ? 0.06 : 0.0;
+          mat.emissive = mat.color
+            ? new THREE.Color(mat.color.r*ei, mat.color.g*ei, mat.color.b*ei)
+            : new THREE.Color(ei*0.6, ei*0.6, ei*0.7);
+          mat.emissiveIntensity = 1.0;
+        }
+        // PBR 재질이면 roughness 올려서 난반사 극대화
+        if('roughness' in mat){ mat.roughness = Math.max(mat.roughness, 0.6); }
+        if('metalness' in mat){ mat.metalness = Math.min(mat.metalness, 0.3); }
+        mat.needsUpdate = true;
+      });
+    }
+  });
+
+  // ── 조명 / 배경 / 렌더러 모드별 통합 설정 ─────────────────────────────────
+  if(mode === 'default'){
+    scene.background = DEFAULT_BG;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    dirLight.color.set(0xffffff); dirLight.intensity = 1.2; dirLight.position.set(1,2,1);
+    fillLight.color.set(0x4080ff); fillLight.intensity = 0.3; fillLight.position.set(-1,0.5,-1);
+    ambLight.color.set(0x8090aa); ambLight.intensity  = 0.7;
+    sunLight.intensity     = 0.0;
+    skyLight.intensity     = 0.0;
+    groundBounce.intensity = 0.0;
+
+  } else if(mode === 'xray'){
+    scene.background = DEFAULT_BG;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    dirLight.color.set(0xffffff); dirLight.intensity  = 0.2; dirLight.position.set(1,2,1);
+    fillLight.color.set(0x4080ff); fillLight.intensity = 0.1;
+    ambLight.color.set(0xaabbcc); ambLight.intensity  = 1.4;
+    sunLight.intensity     = 0.0;
+    skyLight.intensity     = 0.0;
+    groundBounce.intensity = 0.0;
+
+  } else if(mode === 'render'){
+    scene.background = RENDER_BG;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    // 환경광은 낮게 — 높으면 그림자 대비가 사라짐
+    ambLight.color.set(0xc8d8f0);  ambLight.intensity  = 1.2;
+    // 메인 태양광 (강하고 따뜻하게 — 그림자 선명도의 핵심)
+    dirLight.color.set(0xfff5d0);  dirLight.intensity  = 3.5;
+    // dirLight 위치는 onModelLoaded에서 모델 크기 기준으로 이미 설정됨
+    // 보조 채움광 (반대편에서 약하게 — 완전 검은 그림자 방지)
+    fillLight.color.set(0xd0e8ff); fillLight.intensity = 0.6; fillLight.position.set(-4,4,-3);
+    // sunLight (그림자 전용, 메인 방향광과 같은 방향)
+    sunLight.color.set(0xffffff);  sunLight.intensity  = 1.0;
+    sunLight.shadow.camera.updateProjectionMatrix();
+    // 하늘 반사광 (약한 청색)
+    skyLight.color.set(0xa8c8ff);  skyLight.intensity  = 0.4;
+    // 지면 반사 (약한 따뜻한 톤)
+    groundBounce.color.set(0xffe0c0); groundBounce.intensity = 0.3;
+  }
+}
+</script>
+
+</body>
+</html>
